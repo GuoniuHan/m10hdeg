@@ -1,0 +1,20 @@
+(B) Proposition prop:d2 (lambda, mu form) = two blocks of the general algorithm, symbolically
+  v_{N+1}, u_{N+2}, v_{N+2}, u_{N+3}, lam_{n+1}, mu_{n+1}: [True, True, True, True, True, True]
+  deg P <= 1 (alpha_n = 1, tau_n = 0): block gives alpha_{n+1} = 1, tau_{n+1} = 0: True
+(C) initial values of Proposition prop:d2, symbolically (generic c1, c2, ubar, vbar)
+   [('v_0', True), ('u_1', True), ('v_1', True), ('u_2', True), ('v_2', True), ('u_3', True), ('lam_1', True), ('mu_1', True), ('alpha_1', True), ('tau_1', True)]
+   self-referential (vbar_1 = v_1): mu_1 = 1: True ; lam_1 = u_2/v_2: True
+(A) general algorithm vs direct J-fraction
+  (d,e)=(2,1): random Jbar: True; self-referential: True
+  (d,e)=(2,2): random Jbar: True; self-referential: first zero v: algorithm v_3, direct v_3
+  (d,e)=(2,3): random Jbar: True; self-referential: True
+  (d,e)=(2,4): random Jbar: True; self-referential: True
+  (d,e)=(3,2): random Jbar: True; self-referential: True
+  (d,e)=(3,3): random Jbar: True; self-referential: True
+  (d,e)=(3,4): random Jbar: True; self-referential: True
+  (d,e)=(3,5): random Jbar: first zero v: algorithm v_1, direct v_1; self-referential: first zero v: algorithm v_1, direct v_1
+  (d,e)=(4,3): random Jbar: True; self-referential: True
+  (d,e)=(4,4): random Jbar: True; self-referential: True
+  (d,e)=(4,6): random Jbar: True; self-referential: True
+  (d,e)=(5,5): random Jbar: True; self-referential: True
+  (d,e)=(5,7): random Jbar: True; self-referential: True

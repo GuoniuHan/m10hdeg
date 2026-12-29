@@ -1,0 +1,31 @@
+d= 2 ; e= 4 ; r= 3   (block n=k+1 of the general Algorithm II; see t2_gen_recurrence.sage)
+# inputs: u2k1..u2k2, v2k0..v2k1, baruk2, barvk1, alk0_*, tauk0_*, alk1_*, tauk1_*
+# initial block (k=-1): skip to "# descent", X = 1 + baruk2 x^2, Zr<i> = barvk1*c<i> (c0=1)
+X1 = alk1_1
+X2 = (v2k0*v2k1*baruk2 + v2k0*v2k1*alk1_2 + v2k0*barvk1 + barvk1*tauk0_0)/(v2k0*v2k1)
+X3 = (v2k0*v2k1*baruk2*alk1_1 + v2k0*barvk1*alk0_1 + u2k1*barvk1*tauk0_0 + v2k0*v2k1*alk1_3 + barvk1*tauk0_1)/(v2k0*v2k1)
+X4 = (v2k0*v2k1*baruk2*alk1_2 + v2k0*barvk1*alk0_2 + u2k1*barvk1*tauk0_1 + barvk1*tauk0_2)/(v2k0*v2k1)
+X5 = (v2k0*v2k1*baruk2*alk1_3 + v2k0*barvk1*alk0_3 + u2k1*barvk1*tauk0_2)/(v2k0*v2k1)
+Zr0 = (-v2k0*v2k1*tauk1_0 + v2k0*barvk1 + barvk1*tauk0_0)/(v2k0*v2k1)
+Zr1 = (u2k2*v2k0*barvk1 + v2k0*barvk1*alk0_1 + u2k1*barvk1*tauk0_0 + u2k2*barvk1*tauk0_0 - v2k0*v2k1*tauk1_1 + barvk1*tauk0_1)/(v2k0*v2k1)
+Zr2 = (u2k2*v2k0*barvk1*alk0_1 + u2k1*u2k2*barvk1*tauk0_0 - v2k0*v2k1*baruk2*tauk1_0 + v2k0*barvk1*alk0_2 - v2k1*barvk1*tauk0_0 + u2k1*barvk1*tauk0_1 + u2k2*barvk1*tauk0_1 - v2k0*v2k1*tauk1_2 + barvk1*tauk0_2)/(v2k0*v2k1)
+Zr3 = (u2k2*v2k0*barvk1*alk0_2 + u2k1*u2k2*barvk1*tauk0_1 - v2k0*v2k1*baruk2*tauk1_1 + v2k0*barvk1*alk0_3 - v2k1*barvk1*tauk0_1 + u2k1*barvk1*tauk0_2 + u2k2*barvk1*tauk0_2)/(v2k0*v2k1)
+Zr4 = (u2k2*v2k0*barvk1*alk0_3 + u2k1*u2k2*barvk1*tauk0_2 - v2k0*v2k1*baruk2*tauk1_2 - v2k1*barvk1*tauk0_2)/(v2k0*v2k1)
+# descent
+v2k2 = Zr0
+W1_1 = Zr1/v2k2
+W1_2 = Zr2/v2k2
+W1_3 = Zr3/v2k2
+W1_4 = Zr4/v2k2
+u2k3 = X1 - W1_1
+v2k3 = W1_1*u2k3 - X2 + W1_2
+W2_1 = (W1_2*u2k3 - X3 + W1_3)/v2k3
+W2_2 = (W1_3*u2k3 - X4 + W1_4)/v2k3
+W2_3 = (W1_4*u2k3 - X5)/v2k3
+u2k4 = W1_1 - W2_1
+alk2_1 = W2_1
+alk2_2 = W2_2
+alk2_3 = W2_3
+tauk2_0 = -W2_1*u2k4 + W1_2 - W2_2
+tauk2_1 = -W2_2*u2k4 + W1_3 - W2_3
+tauk2_2 = -W2_3*u2k4 + W1_4

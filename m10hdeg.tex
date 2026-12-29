@@ -1,0 +1,1433 @@
+% mahlerhdeg.tex --- the Jacobi continued fraction of a Mahler transform whose multiplier has
+% degree >= d.  Merged on 2026-12-29 from the three task notes t1_highdeg.tex (theory),
+% t2_general.tex (invariant, state, ghost letters, explicit recurrences) and t3_modp.tex
+% (congruences mod p), which are now in smallpapers/M10_hdeg/program/old/.
+% m10hdeg.tex (was mahlerhdeg.tex).  Repository: https://github.com/GuoniuHan/m10hdeg
+% Programs (all in the same folder, smallpapers/M10_hdeg/github/):
+%   t1_verify.sage            -> t1_results.txt   (Proposition d2, consistency of Theorem algo)
+%   t2_gen_recurrence.sage    -> t2_recurrence_d<d>_e<e>.txt (saved block formulas)
+%   t2_check.sage, t2_structure.sage, t2_props.sage -> t2_results.txt
+%   t3_modp_automaton.sage (library), t3_scan.sage, t3_scan_frob.sage, t3_scan_late.sage,
+%   t3_family.sage, driver t3_run_all.sh -> t3_results.txt
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage{amsmath,amsthm,amsfonts,amssymb,color}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\hypersetup{pdftitle={The Jacobi continued fraction of a Mahler transform with a multiplier of large degree},pdfauthor={Guo-Niu Han}}
+
+\newtheorem{Theorem}{Theorem}
+\newtheorem{Corollary}[Theorem]{Corollary}
+\newtheorem{Proposition}[Theorem]{Proposition}
+\newtheorem{Lemma}[Theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{Definition}[Theorem]{Definition}
+\newtheorem{Question}[Theorem]{Question}
+\newtheorem{Example}[Theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{Remark}[Theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\KK}{\mathbb{K}}
+\newcommand{\redtext}[1]{{\color{red}#1}}
+\emergencystretch=2em
+
+\def\cFrac#1#2{%
+  \begin{array}{@{}c@{}}\multicolumn{1}{c|}{#1}\\%
+  \hline\multicolumn{1}{|c}{#2}\end{array}\;}
+
+\title[Mahler transforms with a multiplier of large degree]{The Jacobi continued
+fraction of a Mahler transform with a multiplier of large degree}
+\date{December 29, 2026}
+\author[G.-N.~Han]{Guo-Niu Han}
+\address{I.R.M.A., UMR 7501, Universit\'e de Strasbourg et CNRS,\newline
+7 rue Ren\'e Descartes, F-67084 Strasbourg, France}
+\email{guoniu.han@unistra.fr}
+\thanks{Draft, December 2026. The proofs have not yet been fully checked by the author; this will be done before journal
+submission.}
+\subjclass[2020]{Primary 11J70, 30B70; Secondary 11B85, 11J82}
+\keywords{Jacobi continued fractions, Mahler functions, Hankel determinants,
+Pad\'e approximation, automatic sequences, badly approximable series}
+
+\begin{document}
+
+\begin{abstract}
+Badziahin studied the continued fraction of the Mahler function
+$x^{-1}\prod_{t\ge0}P(x^{-d^t})$ under the restriction $\deg P<d$, which is essential in his
+method and in our explicit algorithms for the Jacobi continued fraction of the Mahler
+transform $J(x)=P(x)\bar J(x^d)$.  We remove this restriction.  When $\deg P\ge d$, the
+convergents of $\bar J$, transported by $x\mapsto x^d$, are no longer convergents of $J$, but
+combinations of two consecutive convergents of $J$ with polynomial coefficients
+$\alpha_n,\tau_n$; the coefficients of $J$ are then computed block by block by a Euclidean
+descent that also updates $\alpha_n,\tau_n$.  The normality criterion, and its consequence on
+irrationality exponents, extend to all degrees.  Modulo a prime $p$, the automaton method
+proves normality essentially only when $d$ is a power of $p$; for instance,
+$\prod_{t\ge0}P(x^{3^t})$ is normal, and $x^{-1}J(1/x)$ is badly approximable, for every
+$P\in\ZZ[x]$ congruent to $1+x^2+x^3$ modulo~$3$.
+\end{abstract}
+
+\maketitle
+
+% =======================================================
+\section{Introduction}\label{sec:intro}
+
+Let $\KK$ be a field and $d\ge2$.  Let
+$$
+\bar J(x)=\cFrac{\bar v_0}{1+\bar u_1x}-\cFrac{\bar v_1x^2}{1+\bar u_2x}
+-\cFrac{\bar v_2x^2}{1+\bar u_3x}-\cdots
+$$
+be a normal $J$-fraction, that is, $\bar v_j\neq0$ for all $j$, and let
+$$
+P(x)=1+c_1x+c_2x^2+\cdots+c_ex^e\in\KK[x],\qquad c_e\ne0.
+$$
+In \cite{HanMahler} we computed the $J$-fraction
+$$
+J(x)=P(x)\,\bar J(x^d)=\cFrac{v_0}{1+u_1x}-\cFrac{v_1x^2}{1+u_2x}-\cFrac{v_2x^2}{1+u_3x}-\cdots
+$$
+of the Mahler transform of $\bar J$ when $e\le d-1$, by explicit recurrences
+(Algorithm~II, \cite[Algorithm~12]{HanMahler}).  For the product
+\begin{equation}\label{eq:prodJ}
+J(x)=\prod_{t\ge0}P\bigl(x^{d^t}\bigr),
+\end{equation}
+which satisfies $J(x)=P(x)J(x^d)$, this gives the continued fractions studied by Badziahin
+\cite{Badziahin2019Mahler}, and the restriction $e\le d-1$ is the one made in
+\cite{Badziahin2019Mahler}.  It is essential there: if $A_N/B_N$ denote the convergents of
+$J$ and $\bar A_m/\bar B_m$ those of $\bar J$, then for $e\le d-1$
+\begin{equation}\label{eq:fundold}
+A_{dm}(x)=P(x)\bar A_m(x^d),\qquad B_{dm}(x)=\bar B_m(x^d)
+\end{equation}
+\cite[Lemma~6]{HanMahler}, and both algorithms of \cite{HanMahler} are built on this
+relation.  For $e\ge d$ the polynomial $P(x)\bar A_m(x^d)$ has degree $dm+e-d\ge dm$, too
+large for the numerator of the $dm$-th convergent, and \eqref{eq:fundold} fails.
+
+In this paper we remove the restriction on $e$.  Put
+$$
+r=e-d+1 .
+$$
+Our first result (Theorem~\ref{thm:lemma}) replaces \eqref{eq:fundold} by
+\begin{equation}\label{eq:fundnew}
+\bigl(P(x)\bar A_n(x^d),\ \bar B_n(x^d)\bigr)
+=\alpha_n(x)\,\bigl(A_{dn},B_{dn}\bigr)+x^2\tau_n(x)\,\bigl(A_{dn-1},B_{dn-1}\bigr),
+\end{equation}
+where $\alpha_n,\tau_n$ are polynomials with $\alpha_n(0)=1$, $\deg\alpha_n\le r$ and
+$\deg\tau_n\le r-1$; for $r\le0$ we have $\alpha_n=1$ and $\tau_n=0$, which is
+\eqref{eq:fundold}.  Our second result (Theorem~\ref{thm:algo}) computes
+$$
+v_{dn},\ u_{dn+1},\ v_{dn+1},\ \ldots,\ v_{dn+d-1},\ u_{dn+d},\ \alpha_{n+1},\ \tau_{n+1}
+$$
+from the previous ones by a descent of the Euclidean type, as in Algorithm~II of
+\cite{HanMahler}; the only divisions are by the coefficients $v_j$.  The extra polynomials
+$\alpha_n,\tau_n$ are carried from one block to the next.  An invariant
+(Theorem~\ref{thm:inv}) generalizes the identities of \cite{HanMahler} on which
+Algorithm~II rests.  The normality criterion of \cite{HanMahler} holds for every $e$
+(Theorem~\ref{thm:crit}): $J$ has a normal $J$-fraction if and only if the recurrences
+never produce $v_j=0$, and the same holds for the product \eqref{eq:prodJ}.  Combined with a
+theorem of Bugeaud, Han, Wen and Yao, this gives irrationality exponents
+(Corollary~\ref{coro:irr}).
+
+Sections~\ref{sec:state}--\ref{sec:explicit} study the structure of the recurrences.  We
+determine the information carried from one block to the next (Section~\ref{sec:state}).
+The polynomials $\alpha_n,\tau_n$ are, in general, the continuants of $r$ ``ghost
+letters'', which are the letters of the rational function $P(x)\bar A_n(x^d)/\bar B_n(x^d)$
+beyond the level $dn$; the algorithm is then a Euclidean descent of length $d+r$ written
+with letters only (Section~\ref{sec:ghost}).  Section~\ref{sec:explicit} gives the
+recurrences explicitly for $e=d$ and for $(d,e)=(2,3)$, and shows that the algorithm is
+compatible with the change of base $d\to d^2$.
+
+The last part (Sections~\ref{sec:modp}--\ref{sec:scans}) extends the automaton method of
+\cite{HanCongruence} to the recurrences with a state, and applies it to all residue classes
+of $P$ modulo small primes.  The outcome is very different from the case $e<d$.  For $e<d$
+the surviving classes modulo $p$ came in families over number fields, valid for all primes in
+arithmetic progressions.  For $e\ge d$ we found almost no surviving class modulo a prime $p$
+that does not divide $d$, and none that survives indefinitely.  When $d$ is a power of $p$,
+on the other hand, the Frobenius gives $PJ^{d-1}=1$ over $\FF_p$ (Lemma~\ref{lem:frob}), and
+there are many surviving classes.  The method proves all of them except one orbit of four
+classes for $d=5$, which is proved by another method in \cite{HanM1}.  The programs cited below, and their outputs, are available at
+\cite{github}.
+
+\begin{Theorem}\label{thm:d3}
+Let $d=3$, and let $P\in\ZZ[x]$ with $P(0)=1$.  Suppose that $P$ is congruent modulo $3$
+to one of the following polynomials, or to its image under $x\mapsto-x$:
+\begin{gather*}
+1+x^2+x^3,\quad 1+x+x^3,\quad 1+x-x^2-x^3\qquad(e=3),\\
+1-x^2+x^3\pm x^4,\quad 1+x-x^2+x^3\pm x^4\qquad(e=4),\\
+1-x^2-x^4+x^5,\quad 1+x-x^2+x^3+x^4-x^5\qquad(e=5),\\
+1+x^2+x^3-x^6,\quad 1+x-x^4-x^6\qquad(e=6),\\
+1-x^2-x^4+x^5-x^6+x^7,\quad 1-x^2+x^3-x^4+x^7,\\
+1+x-x^2+x^3+x^4-x^7\qquad(e=7),\\
+1+x-x^4-x^5-x^7-x^8,\\
+1+x-x^2-x^3-x^4+x^5+x^6+x^7-x^8\qquad(e=8).
+\end{gather*}
+Then the reduction of $J$ modulo $3$ is normal, and its $J$-fraction is eventually periodic.
+Consequently all the Hankel determinants of $J$ are nonzero modulo $3$, $J$ is normal over
+$\QQ$, the Laurent series $g(x)=x^{-1}J(1/x)$ is badly approximable, and, for every integer
+$b\ge2$ such that $P(b^{-3^t})\ne0$ for all $t\ge0$, the number $J(1/b)$ is transcendental and
+has irrationality exponent~$2$.
+\end{Theorem}
+
+For instance, $\prod_{t\ge0}(1+x^{2\cdot3^t}+x^{3^{t+1}})$ is normal over $\QQ$, and modulo $3$
+its letters $L(m)=(u_m,v_{m-1})$ are $L(1)=(0,1)$, $L(2)=(2,1)$, then $(2,1),(0,2),(2,2)$
+repeated.  Up to the symmetry $x\mapsto-x$, Theorem~\ref{thm:d3} lists every class modulo
+$3$ with $3\le e\le8$ and $c_e\not\equiv0$ for which the recurrences survive $1000$ levels.
+For $e\le2$ the classes modulo $3$ are those of Badziahin and Eggins
+\cite{Badziahin2022Eggins}; see Remark~\ref{rem:frobold}.
+
+\begin{Theorem}\label{thm:d5}
+Let $P\in\ZZ[x]$ with $P(0)=1$, let $\zeta\in\ZZ$ with $\zeta^4\equiv1\pmod5$, and
+suppose that
+\begin{itemize}
+\item[(a)] $d=5$ and $P(\zeta x)\equiv Q(x)^2\pmod5$, where $Q$ is one of the ten cubic
+polynomials of Table~\ref{tab:d5} (forty classes with $e=6$); or
+\item[(b)] $d=5$ and $P(\zeta x)\equiv1+x+3x^4+2x^5\pmod5$ (four classes with $e=5$); or
+\item[(c)] $d=9$ and $P(\pm x)\equiv1+x+2x^4+x^6+2x^7+2x^9\pmod3$.
+\end{itemize}
+Then the reduction of $J=\prod_{t\ge0}P(x^{d^t})$ modulo $5$ in {\rm(a), (b)}, modulo $3$ in
+{\rm(c)}, is normal, and the conclusions of Theorem~\ref{thm:d3} on $J$, $g$ and $J(1/b)$
+hold, with $3^t$ replaced by $d^t$.  In case {\rm(a)} the $J$-fraction of $J$ modulo $5$ is
+eventually periodic.
+\end{Theorem}
+
+In (a), Lemma~\ref{lem:frob} gives $J^4Q^2=1$, hence $J^2Q=1$ modulo $5$.  So $J$ is again
+the inverse square root of a polynomial, as for $d=3$.  In (b) and (c) the polynomial is
+$(1+2x)(1+2x+4x^2)^2$ modulo $5$ and $(1+2x)(1+2x+2x^2)^4$ modulo $3$, and the letters are
+not eventually periodic in our data.
+
+The classes of (b) are the classes $B_1(cx)$ of \cite{HanM1}, where the normality modulo $5$
+is proved independently, by a transducer on the continued fraction.  By
+\cite[Corollary~1.4]{HanM1}, the Hankel determinants of $J$ are also prime to $5$ when
+$P(\zeta x)\equiv1+2x+2x^2+x^3+3x^4+x^5\pmod5$ (the four classes $B_2(cx)$, with $e=5$, for
+which our method finds no automaton; see Section~\ref{sec:scans}), and when $P(\zeta x)$ is
+congruent to $(1+x)^2B_1(x)$ or $(1-x)^2B_2(x)$, with $e=7$.  For all these classes the
+conclusions of Theorem~\ref{thm:d5} hold as well, by Corollary~\ref{coro:irr}.
+
+For $d=2$ the situation is different.  Badziahin \cite[Theorem~1.6]{Badziahin2019Mahler}
+proved that, for $d=2$ and $e=1$, the series $g$ is badly approximable for every
+$P\in\QQ[x]$ except two, and that this happens exactly when $J$ is normal.  For $e=2$
+normality fails for some polynomials with integer coefficients, for instance for
+$\prod_t(1+x^{2^t}+x^{2^{t+1}})$ (Example~\ref{ex:d2}); whether $g$ can then still be badly
+approximable is Question~\ref{q:conv}.  We could not prove the normality of any product
+\eqref{eq:prodJ} with $d=2$ and $e\ge2$ (Question~\ref{q:d2}): modulo every prime $p\le199$,
+every class with $e=2$ produces a vanishing $v_j$ (Section~\ref{sec:scans}).
+
+% =======================================================
+\section{Notation}\label{sec:notation}
+
+We write $b_N=1+u_Nx$ and $a_N=-v_{N-1}x^2$ for $N\ge1$, and
+$\Pi_N=(A_N,B_N)$ for the pair formed by the numerator and the denominator of the $N$-th
+convergent of $J$.  We use the conventions
+$$
+\Pi_0=(0,1),\qquad \Pi_{-1}=(-x^{-2},0),
+$$
+so that
+\begin{equation}\label{eq:rec}
+\Pi_N=b_N\Pi_{N-1}+a_N\Pi_{N-2}\qquad(N\ge1);
+\end{equation}
+for $N=1$ this gives $\Pi_1=(v_0,1+u_1x)$.  (The convention for $\Pi_{-1}$ differs from the
+usual $a_1=v_0$, $\Pi_{-1}=(1,0)$; it makes $a_1$ of the same shape as the other $a_N$.)  For
+$N\ge1$ we have $B_N(0)=1$, $\deg A_N\le N-1$, $\deg B_N\le N$ and
+\begin{equation}\label{eq:pade}
+B_N(x)J(x)-A_N(x)=O(x^{2N})
+\end{equation}
+\cite[(21)]{HanMahler}.  The same notation with bars is used for $\bar J$.  Let $M_N$ be the
+$2\times2$ matrix with columns $\Pi_N$ and $\Pi_{N-1}$ $(N\ge0)$.  By \eqref{eq:rec},
+$M_N=M_{N-1}\begin{pmatrix}b_N&1\\a_N&0\end{pmatrix}$, and since
+$\det\begin{pmatrix}b_N&1\\a_N&0\end{pmatrix}=-a_N=v_{N-1}x^2$ and $\det M_0=x^{-2}$,
+\begin{equation}\label{eq:det}
+\det M_N=A_NB_{N-1}-A_{N-1}B_N=v_0v_1\cdots v_{N-1}\,x^{2N-2}\qquad(N\ge0).
+\end{equation}
+The Hankel determinants of a power series $F=\sum_kF_kx^k$ are
+$H_n(F)=\det(F_{i+j})_{0\le i,j\le n-1}$; by Heilermann's formula \cite[(2)]{HanMahler},
+$H_n(F)\ne0$ for $n\le L$ if and only if the $J$-fraction of $F$ exists up to $v_{L-1}$ with
+$v_0,\ldots,v_{L-1}\ne0$.
+
+\emph{Shifted convergents.}  For $s\ge0$ let $B_{-1,s}=0$, $B_{0,s}=1$ and
+$$
+B_{m,s}=b_{s+m}B_{m-1,s}+a_{s+m}B_{m-2,s}\qquad(m\ge1),
+$$
+so that $B_{1,s}=b_{s+1}$ and $B_{m,s}(0)=1$ for $m\ge0$.  Thus $B_{m,s}$ is the
+denominator of $b_s+a_{s+1}/b_{s+1}+\cdots+a_{s+m}/b_{s+m}$, which is the notation of
+\cite[Section~2.2]{HanMahler}.
+
+\begin{Lemma}\label{lem:prod}
+For $s\ge0$ and $m\ge1$,
+$$
+\prod_{j=s+1}^{s+m}\begin{pmatrix}b_j&1\\a_j&0\end{pmatrix}
+=\begin{pmatrix}B_{m,s}&B_{m-1,s}\\ a_{s+1}B_{m-1,s+1}&a_{s+1}B_{m-2,s+1}\end{pmatrix},
+$$
+the product being taken from left to right.  Moreover
+\begin{equation}\label{eq:first}
+B_{m,s}=b_{s+1}B_{m-1,s+1}+a_{s+2}B_{m-2,s+2}\qquad(m\ge1).
+\end{equation}
+\end{Lemma}
+
+\begin{proof}
+For $m=1$ both sides are $\begin{pmatrix}b_{s+1}&1\\a_{s+1}&0\end{pmatrix}$.  Multiplying
+the right-hand side on the right by $\begin{pmatrix}b_{s+m+1}&1\\a_{s+m+1}&0\end{pmatrix}$
+gives the same matrix with $m$ replaced by $m+1$, by the definition of $B_{m+1,s}$ and of
+$B_{m,s+1}$.  For \eqref{eq:first}, write the product as the first factor times the
+product over $j=s+2,\ldots,s+m$ (the identity matrix if $m=1$), and compare the entries
+$(1,1)$.
+\end{proof}
+
+For $n\ge0$ we put
+\begin{gather*}
+T_n=\prod_{j=dn+1}^{dn+d}\begin{pmatrix}b_j&1\\a_j&0\end{pmatrix}
+=\begin{pmatrix}B_{d,dn}&B_{d-1,dn}\\a_{dn+1}B_{d-1,dn+1}&a_{dn+1}B_{d-2,dn+1}
+\end{pmatrix},\\
+M_{dn+d}=M_{dn}\,T_n,\qquad
+\det T_n=v_{dn}v_{dn+1}\cdots v_{dn+d-1}\,x^{2d}.
+\end{gather*}
+
+% =======================================================
+\section{The fundamental relation}\label{sec:lemma}
+
+Let
+$$
+\Theta_n=\bigl(P(x)\bar A_n(x^d),\ \bar B_n(x^d)\bigr)\qquad(n\ge0),
+$$
+so that $\Theta_0=(0,1)$ and $\Theta_1=(\bar v_0P(x),1+\bar u_1x^d)$.  The recurrence
+$\bar\Pi_{n+1}=(1+\bar u_{n+1}x)\bar\Pi_n-\bar v_nx^2\bar\Pi_{n-1}$ gives, after the
+substitution $x\mapsto x^d$ and the multiplication of the first components by $P$,
+\begin{equation}\label{eq:three}
+\Theta_{n+1}=D_{n+1}\,\Theta_n-\bar v_nx^{2d}\,\Theta_{n-1}\qquad(n\ge1),
+\qquad D_n=1+\bar u_nx^d .
+\end{equation}
+
+\begin{Theorem}\label{thm:lemma}
+Suppose that $\bar J$ and $J$ admit normal $J$-fractions, and let $n\ge0$.  There are unique
+polynomials $\alpha_n,\tau_n\in\KK[x]$ such that
+\begin{equation}\label{eq:Theta}
+\Theta_n=\alpha_n\,\Pi_{dn}+x^2\tau_n\,\Pi_{dn-1}.
+\end{equation}
+They satisfy $\alpha_n(0)=1$, $\deg\alpha_n\le\max(r,0)$, and $\tau_n=0$ if $r\le0$,
+$\deg\tau_n\le r-1$ if $r\ge1$.  Moreover $\alpha_0=1$, $\tau_0=0$.  In particular, if
+$e\le d-1$, then $\Theta_n=\Pi_{dn}$, which is \eqref{eq:fundold}.
+\end{Theorem}
+
+\begin{proof}
+For $n=0$, $\Theta_0=\Pi_0$.  Let $n\ge1$, $N=dn$, and $\Theta_n=(A,B)$.  Then
+$\deg A\le e+d(n-1)=N+r-1$, $\deg B\le N$, and, by \eqref{eq:pade} for $\bar J$,
+$$
+B(x)J(x)-A(x)=P(x)\bigl[\bar B_n\bar J-\bar A_n\bigr](x^d)=O(x^{2N}).
+$$
+Since $\det M_N=v_0\cdots v_{N-1}x^{2N-2}\neq0$, there are unique rational functions
+$\alpha,\beta$ with $(A,B)=\alpha\Pi_N+\beta\Pi_{N-1}$, namely
+$$
+\alpha=\frac{AB_{N-1}-BA_{N-1}}{\det M_N},\qquad \beta=\frac{A_NB-B_NA}{\det M_N}.
+$$
+We have
+$$
+AB_{N-1}-BA_{N-1}=B_{N-1}(A-BJ)+B(B_{N-1}J-A_{N-1})=O(x^{2N-2}),
+$$
+and this polynomial has degree at most $\max(N+r-1+N-1,\,N+N-2)=2N-2+\max(r,0)$.  Hence
+$\alpha$ is a polynomial of degree at most $\max(r,0)$.  Similarly
+$$
+A_NB-B_NA=B(A_N-B_NJ)+B_N(BJ-A)=O(x^{2N}),
+$$
+of degree at most $\max(N-1+N,\,N+N+r-1)=2N-1+\max(r,0)$; hence $\beta=x^2\tau$ with a
+polynomial $\tau$ which is $0$ if $r\le0$ and has degree at most $r-1$ if $r\ge1$.
+Finally $1=B(0)=\alpha(0)B_N(0)+\beta(0)B_{N-1}(0)=\alpha(0)$.
+\end{proof}
+
+We write $\theta_n$ for the column vector $(\alpha_n,x^2\tau_n)^{\top}$, so that
+$\Theta_n=M_{dn}\theta_n$.  The bounds on the degrees are attained in general.
+
+\begin{Proposition}\label{prop:deg}
+Let $r\ge1$, $n\ge1$ and $N=dn$.  Then
+$$
+[x^r]\,\alpha_n=\frac{c_e\,[x^{n-1}]\bar A_n\cdot[x^{N-1}]B_{N-1}}{v_0v_1\cdots v_{N-1}},
+\quad
+[x^{r-1}]\,\tau_n=-\frac{c_e\,[x^{n-1}]\bar A_n\cdot[x^{N}]B_{N}}{v_0v_1\cdots v_{N-1}}.
+$$
+Hence $\deg\alpha_n=r$ and $\deg\tau_n=r-1$ unless one of the leading coefficients
+$[x^{n-1}]\bar A_n$, $[x^{N-1}]B_{N-1}$, $[x^N]B_N$ vanishes.
+\end{Proposition}
+
+Here $[x^k]F$ denotes the coefficient of $x^k$ in $F$.
+
+\begin{proof}
+In the proof of Theorem~\ref{thm:lemma}, $\alpha_n=(AB_{N-1}-BA_{N-1})/\det M_N$ and
+$x^2\tau_n=(A_NB-B_NA)/\det M_N$.  Here $[x^{N+r-1}]A=c_e[x^{n-1}]\bar A_n$, while
+$\deg BA_{N-1}\le 2N-2$ and $\deg A_NB\le2N-1$ are smaller than $2N+r-2$ and $2N+r-1$,
+the degree bounds of $AB_{N-1}$ and $B_NA$, because $r\ge1$.  Take the leading coefficients.
+\end{proof}
+
+% =======================================================
+\section{The algorithm}\label{sec:algo}
+
+\begin{Theorem}\label{thm:algo}
+Suppose that $\bar J$ and $J$ admit normal $J$-fractions.  For $n\ge0$ define polynomials
+$X_n$ and $Z_n$ as follows.  For $n=0$,
+$$
+X_0=1+\bar u_1x^d,\qquad Z_0=\bar v_0P(x).
+$$
+For $n\ge1$, let $s=dn-d$,
+\begin{equation}\label{eq:Q}
+\kappa_n=\frac{\bar v_n}{v_sv_{s+1}\cdots v_{s+d-1}},\qquad
+Q^{(n)}_m=v_sB_{m-1,s+1}\,\alpha_{n-1}+B_{m,s}\,\tau_{n-1}\quad(m\ge0),
+\end{equation}
+and
+\begin{equation}\label{eq:XZ}
+X_n=D_{n+1}\,\alpha_n+\kappa_n x^2Q^{(n)}_{d-1},\qquad
+Z_n=-D_{n+1}\,\tau_n+\kappa_nQ^{(n)}_{d}.
+\end{equation}
+Then $v_{dn}=Z_n(0)$.  Put $W_0=X_n$ and $W_1=Z_n/v_{dn}$.  For $j=1,\ldots,d-1$, the
+polynomials $W_{j-1}$, $W_j$ have constant term $1$, and
+\begin{equation}\label{eq:descent}
+W_{j-1}=(1+u_{dn+j}x)\,W_j-v_{dn+j}x^2\,W_{j+1}
+\end{equation}
+for a polynomial $W_{j+1}$ with constant term $1$; this determines successively
+\begin{gather*}
+u_{dn+j}=[x]W_{j-1}-[x]W_j,\qquad
+v_{dn+j}=[x^2]W_j+u_{dn+j}[x]W_j-[x^2]W_{j-1},\\
+W_{j+1}=\frac{(1+u_{dn+j}x)W_j-W_{j-1}}{v_{dn+j}x^2}.
+\end{gather*}
+Finally
+\begin{gather*}
+\alpha_{n+1}=W_d,\qquad u_{dn+d}=[x]W_{d-1}-[x]W_d,\\
+\tau_{n+1}=\frac{W_{d-1}-(1+u_{dn+d}x)\,W_d}{x^2}.
+\end{gather*}
+\end{Theorem}
+
+The block of index $n$ uses $\bar u_{n+1}$, $\bar v_n$, the letters of the previous block,
+and the polynomials $\alpha_{n-1}$, $\tau_{n-1}$, $\alpha_n$, $\tau_n$.  The only divisions
+are by the coefficients $v_{dn-d},\ldots,v_{dn+d-1}$.
+
+\begin{proof}
+By Theorem~\ref{thm:lemma}, $\Theta_m=M_{dm}\theta_m$, and $M_{dn+d}=M_{dn}T_n$,
+$M_{dn}=M_{dn-d}T_{n-1}$.  Multiplying \eqref{eq:three} on the left by $M_{dn}^{-1}$ we get
+\begin{equation}\label{eq:Tn}
+T_n\,\theta_{n+1}=D_{n+1}\,\theta_n-\bar v_nx^{2d}\,T_{n-1}^{-1}\theta_{n-1}
+\qquad(n\ge1).
+\end{equation}
+By Lemma~\ref{lem:prod} with $s=dn-d$,
+$\det T_{n-1}=v_s\cdots v_{s+d-1}x^{2d}$ and $a_{s+1}=-v_sx^2$,
+\begin{equation}\label{eq:Tinv}
+\bar v_nx^{2d}\,T_{n-1}^{-1}=\kappa_n
+\begin{pmatrix}-v_sx^2B_{d-2,s+1}&-B_{d-1,s}\\ v_sx^2B_{d-1,s+1}&B_{d,s}\end{pmatrix},
+\end{equation}
+so that the right-hand side of \eqref{eq:Tn} is the vector $(X_n,-x^2Z_n)^{\top}$.  For $n=0$
+we use $\Theta_1=M_d\theta_1=M_0T_0\theta_1$ and
+$M_0^{-1}=\begin{pmatrix}0&1\\-x^2&0\end{pmatrix}$, so that
+$T_0\theta_1=M_0^{-1}\Theta_1=(1+\bar u_1x^d,\,-\bar v_0x^2P)^{\top}=(X_0,-x^2Z_0)^{\top}$.
+
+On the other hand, by Lemma~\ref{lem:prod} with $s=dn$ and $a_{dn+1}=-v_{dn}x^2$,
+$$
+T_n\theta_{n+1}=\begin{pmatrix}B_{d,dn}\,\alpha_{n+1}+B_{d-1,dn}\,x^2\tau_{n+1}\\
+-v_{dn}x^2\bigl(B_{d-1,dn+1}\,\alpha_{n+1}+B_{d-2,dn+1}\,x^2\tau_{n+1}\bigr)\end{pmatrix}.
+$$
+Let $W_j=B_{d-j,dn+j}\,\alpha_{n+1}+B_{d-j-1,dn+j}\,x^2\tau_{n+1}$ for $0\le j\le d$.  We have
+proved that $W_0=X_n$ and $v_{dn}W_1=Z_n$.  Since $B_{m,s}(0)=1$ for $m\ge0$ and
+$\alpha_{n+1}(0)=1$, all the $W_j$ have constant term $1$; in particular $v_{dn}=Z_n(0)$.
+By \eqref{eq:first}, applied to both terms of $W_{j-1}$,
+$W_{j-1}=b_{dn+j}W_j+a_{dn+j+1}W_{j+1}$ for $1\le j\le d-1$, which is \eqref{eq:descent}.
+Comparing the coefficients of $x$ and $x^2$ in \eqref{eq:descent}, and using $W_{j+1}(0)=1$,
+gives the formulas for $u_{dn+j}$ and $v_{dn+j}$; since $v_{dn+j}\neq0$, $W_{j+1}$ is then
+determined.  Finally $W_d=B_{0,dn+d}\alpha_{n+1}+B_{-1,dn+d}x^2\tau_{n+1}=\alpha_{n+1}$ and
+$W_{d-1}=b_{dn+d}\,\alpha_{n+1}+x^2\tau_{n+1}$, which give $u_{dn+d}$ and $\tau_{n+1}$.
+\end{proof}
+
+\begin{Remark}[Euclidean form]\label{rem:euclid}
+The descent says that
+$$
+\frac{X_n}{Z_n/v_{dn}}=b_{dn+1}+\cFrac{a_{dn+2}}{b_{dn+2}}+\cdots+
+\cFrac{a_{dn+d}}{b_{dn+d}+x^2\tau_{n+1}/\alpha_{n+1}} ,
+$$
+which is \cite[(43)]{HanMahler} with the extra term $x^2\tau_{n+1}/\alpha_{n+1}$ in the last
+partial denominator.
+\end{Remark}
+
+\begin{Remark}[The case $e\le d-1$]\label{rem:old}
+If $e\le d-1$, then $\alpha_n=1$ and $\tau_n=0$ for all $n$.  The theorem gives
+$v_{dn}=\kappa_nv_{dn-d}=\bar v_n/(v_{dn-d+1}\cdots v_{dn-1})$,
+$X_n=1+\bar u_{n+1}x^d+v_{dn}x^2B_{d-2,dn-d+1}$ and $Z_n/v_{dn}=B_{d-1,dn-d+1}$; these are
+\cite[(37), (40)]{HanMahler} and Algorithm~II of \cite{HanMahler} (with $k=n-1$), where
+$B_{d-1,dn-d+1}=P$ by \cite[(33)]{HanMahler}.  The initial block ($n=0$) is the Euclidean
+descent applied to $(1+\bar u_1x^d,P)$, as in \cite[(44)]{HanMahler}, for every $e$.
+\end{Remark}
+
+The polynomial $P$ enters the recurrences only through the initial block: for $n\ge1$, the
+formulas of Theorem~\ref{thm:algo} do not contain $c_1,\ldots,c_e$.  For $e\le d-1$ the
+information on $P$ is carried by the letters themselves, through $B_{d-1,dn-d+1}=P$.  For
+$e\ge d$ it is carried by $\alpha_n$ and $\tau_n$, through the following invariant, which
+generalizes both $B_{d-1,dk+1}=P$ \cite[(33)]{HanMahler} and the product formula
+$\bar v_{k+1}=v_{dk+1}\cdots v_{dk+d}$ \cite[(37)]{HanMahler}.
+
+\begin{Theorem}\label{thm:inv}
+For $n\ge0$ let
+$$
+w_n=\frac{\bar v_0\bar v_1\cdots\bar v_n}{v_0v_1\cdots v_{dn-1}}\qquad(w_0=\bar v_0).
+$$
+Then
+\begin{equation}\label{eq:inv}
+\det\bigl(T_n\theta_{n+1},\ \theta_n\bigr)=w_n\,x^2P(x),\qquad\text{i.e.}\qquad
+\alpha_nZ_n+\tau_nX_n=w_nP .
+\end{equation}
+Moreover $w_n=v_{dn}+\tau_n(0)$ and $w_n=\kappa_nw_{n-1}$ $(n\ge1)$.
+\end{Theorem}
+
+\begin{proof}
+Since $\Theta_{n+1}=M_{dn}T_n\theta_{n+1}$ and $\Theta_n=M_{dn}\theta_n$,
+$$
+\det(\Theta_{n+1},\Theta_n)=\det M_{dn}\cdot\det(T_n\theta_{n+1},\theta_n).
+$$
+The left side is $P(x)\bigl(\bar A_{n+1}\bar B_n-\bar A_n\bar B_{n+1}\bigr)(x^d)
+=P(x)\,\bar v_0\cdots\bar v_n\,x^{2dn}$ by \eqref{eq:det} for $\bar J$, and
+$\det M_{dn}=v_0\cdots v_{dn-1}x^{2dn-2}$.  This proves the first identity, and the second
+follows from $T_n\theta_{n+1}=(X_n,-x^2Z_n)^\top$: the determinant is
+$x^2(X_n\tau_n+Z_n\alpha_n)$.  Comparing the constant terms and using
+$\alpha_n(0)=X_n(0)=P(0)=1$, $Z_n(0)=v_{dn}$, we get $w_n=v_{dn}+\tau_n(0)$.  The last formula
+is the quotient of the definitions of $w_n$ and $w_{n-1}$.
+\end{proof}
+
+The identity \eqref{eq:inv} is also an invariant of the block map itself: by \eqref{eq:Tn},
+$$
+\det(T_n\theta_{n+1},\theta_n)=-\bar v_nx^{2d}\det(T_{n-1}^{-1}\theta_{n-1},\theta_n)
+=\frac{\bar v_nx^{2d}\det(T_{n-1}\theta_n,\theta_{n-1})}{\det T_{n-1}},
+$$
+starting from $\det(T_0\theta_1,\theta_0)=x^2Z_0=\bar v_0x^2P$.
+
+\begin{Corollary}\label{coro:inv}
+Let $n\ge1$.
+\begin{itemize}
+\item[(a)] $v_{dn}=\kappa_nw_{n-1}-\tau_n(0)$.  For $e\le d-1$ this is the formula
+$v_{dn}=\bar v_n/(v_{dn-d+1}\cdots v_{dn-1})$ of \cite[(37)]{HanMahler}.
+\item[(b)] $Z_n=(w_nP-\tau_nX_n)/\alpha_n$, an exact division.  For $e\le d-1$ this is
+$Z_n=v_{dn}P$, that is, $B_{d-1,dn-d+1}=P$.
+\item[(c)] $\gcd(\alpha_n,\tau_n)=\gcd\bigl(P(x),\bar B_n(x^d)\bigr)$.
+\end{itemize}
+\end{Corollary}
+
+\begin{proof}
+(a) and (b) are Theorem~\ref{thm:inv}.  (c) Since $\Theta_n=M_{dn}\theta_n$ and
+$\det M_{dn}=cx^{2dn-2}$ with $c\ne0$, the gcd of the two coordinates of $\Theta_n$ and that
+of $\theta_n$ agree up to a power of $x$.  Both are prime to $x$, since
+$\alpha_n(0)=\bar B_n(0)=1$.  Moreover $\gcd(\alpha_n,x^2\tau_n)=\gcd(\alpha_n,\tau_n)$, and
+$\gcd(P\bar A_n(x^d),\bar B_n(x^d))=\gcd(P,\bar B_n(x^d))$ because a B\'ezout relation
+$f\bar A_n+g\bar B_n=1$ remains true after $x\mapsto x^d$.
+\end{proof}
+
+% =======================================================
+\section{Normality and irrationality exponents}\label{sec:crit}
+
+As in \cite[Section~6]{HanMahler}, let $c_1,\ldots,c_e$ and $\bar u_j$ $(j\ge1)$ be arbitrary
+elements of $\KK$, and $\bar v_j$ $(j\ge0)$ nonzero elements of $\KK$.  They define $P$, the
+normal $J$-fraction $\bar J$ and $J(x)=P(x)\bar J(x^d)$, about which nothing is assumed.  Run
+the recurrences of Theorem~\ref{thm:algo}, starting with $\alpha_0=1$, $\tau_0=0$ and the
+block $n=0$, then $n=1,2,\ldots$.  The computation of $u_j$ and $v_j$ only requires divisions
+by $v_0=\bar v_0$ and by $v_1,\ldots,v_{j-1}$: in the block of index $n$ one divides by
+$v_{dn-d},\ldots,v_{dn-1}$ (in $\kappa_n$), then by $v_{dn}$ (in $W_1$), and by $v_{dn+j}$ to
+obtain $W_{j+1}$.  So the recurrences either run forever or stop at the first $n\ge1$ with
+$v_n=0$.
+
+\begin{Lemma}\label{lem:generic}
+Let $c_1,\ldots,c_e,\bar J_0,\bar J_1,\ldots$ be independent indeterminates over $\QQ$, and
+$J(x)=P(x)\bar J(x^d)$ with $P=1+c_1x+\cdots+c_ex^e$ and $\bar J=\sum_m\bar J_mx^m$.  Then
+$H_N(J)\neq0$ for all $N\ge0$.
+\end{Lemma}
+
+\begin{proof}
+If $e\le d-1$ this is \cite[Lemma~16]{HanMahler}.  If $e\ge d$, the specialization
+$c_d=\cdots=c_e=0$ maps $H_N(J)$ to the Hankel determinant of order $N$ of the series of
+\cite[Lemma~16]{HanMahler}, which is nonzero.  Hence $H_N(J)\neq0$.
+\end{proof}
+
+\begin{Theorem}\label{thm:crit}
+Let $\KK$ be any field, $d\ge2$ and $e\ge1$.  With the above notation:
+\begin{itemize}
+\item[(i)] if $v_j\neq0$ for all $j$, then $J$ admits a normal $J$-fraction,
+and its coefficients are the $u_j,v_j$ produced by the recurrences;
+\item[(ii)] if $v_n$ is the first vanishing $v_j$, then $H_j(J)\neq0$ for $1\le j\le n$ and
+$H_{n+1}(J)=0$.
+\end{itemize}
+The same conclusions hold for the product \eqref{eq:prodJ} and the self-referential
+recurrences, in which $\bar u_j=u_j$, $\bar v_j=v_j$, $\bar u_1=u_1=-c_1$ and $\bar v_0=v_0=1$.
+\end{Theorem}
+
+\begin{proof}
+The proofs of \cite[Theorems~15 and~17]{HanMahler} apply word for word, with
+Lemma~\ref{lem:generic} in place of \cite[Lemma~16]{HanMahler} and
+Theorem~\ref{thm:algo} in place of Algorithm~II.  We only check the two points where the
+algorithm enters.  First, in the generic case all the objects computed by the recurrences,
+including the polynomials $\alpha_n,\tau_n,W_j$, have coefficients in the ring
+$\Lambda_n$ of \cite[Section~6]{HanMahler}, because the only divisions are by $v_0,
+\ldots,v_{n-1}$ and by powers of $x$ which are exact in the generic case, hence exact after
+specialization as well.  Second, for the self-referential case and for (ii) we need that the
+computation of $u_j$ and $v_j$ for $j\le m$ ($m\ge1$) only uses $\bar u_i$ with $i\le m$ and
+$\bar v_i$ with $i\le m-1$.  The letter $v_m$, and the letter $u_m$, are computed in the block
+of index $n=\lfloor m/d\rfloor$, respectively $n=\lfloor(m-1)/d\rfloor$, which uses only
+$\bar u_{n+1}$ and $\bar v_n$, and $n+1\le m$, $n\le m-1$ for $m\ge1$.  In the block $n=0$,
+$u_1=[x]X_0-[x]P=-c_1$ does not depend on $\bar u_1$, which enters only through the
+coefficient of $x^d$ in $X_0$, after $u_1$ is known.  Finally, the last step of the proof
+of \cite[Theorem~17\,(ii)]{HanMahler} only uses $P(0)=1$.
+\end{proof}
+
+Let $g(x)=x^{-1}J(1/x)\in\KK((x^{-1}))$.  If $J$ is normal, all the partial quotients of the
+continued fraction of $g$ are linear \cite[Section~6]{HanMahler}, so that $g$ is badly
+approximable.  For $e\le d-1$ the converse holds \cite[Proposition~4.3]{Badziahin2019Mahler};
+its proof uses the restriction $d>e$ (through \cite[Lemma~4.1]{Badziahin2019Mahler}), and we
+do not know whether it holds for $e\ge d$ (Question~\ref{q:conv}).
+
+\begin{Corollary}\label{coro:irr}
+Let $P\in\ZZ[x]$ with $P(0)=1$, of any degree, let $J$ be the product \eqref{eq:prodJ}, and
+suppose that the self-referential recurrences over $\QQ$, or over $\FF_p$ for the reduction
+of $P$ modulo some prime $p$, never produce a vanishing $v_j$.  Then all the Hankel
+determinants of $J$ are nonzero, $g$ is badly approximable, and for every integer $b\ge2$ such
+that $P(b^{-d^t})\neq0$ for all $t\ge0$, the number $J(1/b)$ is transcendental and has
+irrationality exponent~$2$.
+\end{Corollary}
+
+\begin{proof}
+By Theorem~\ref{thm:crit} over $\QQ$, or over $\FF_p$, all $H_N(J)$ are nonzero; in the
+second case because $J$ has integer coefficients, so that its Hankel determinants are integers
+whose reductions modulo $p$ are the Hankel determinants of the reduction
+$\prod_t\bar P(x^{d^t})$ of $J$.  The series $f=J$ satisfies $f(x)=P(x)f(x^d)$ and converges
+in the unit disk, its coefficients being bounded by a power of the index.  The theorem of
+Bugeaud, Han, Wen and Yao \cite{Bugeaud2015BHWW}, in the form stated in
+\cite[Section~3, Theorem~BHWY2]{Badziahin2019Mahler} with $A=0$, $B=D=1$, $C=P$, applies to
+the sequence $s_i=i+1$ $(i\ge0)$ of indices of nonvanishing Hankel determinants, for which
+$\rho=\limsup s_{i+1}/s_i=1$: it gives that $J(1/b)$ is transcendental and
+$\mu(J(1/b))\le(1+\rho)\min\{\rho^2,d\}=2$.  The irrationality exponent of an irrational
+number is at least $2$.
+\end{proof}
+
+% =======================================================
+\section{The state}\label{sec:state}
+
+In this section and the next two we assume $r\ge1$, that is, $e\ge d$.  By \eqref{eq:XZ}, the block of index $n$
+uses the letters of the previous block, $\bar u_{n+1}$, $\bar v_n$, and the $4r$
+coefficients of $\alpha_{n-1},\tau_{n-1},\alpha_n,\tau_n$.  Two of these numbers are
+redundant.
+
+\begin{Lemma}\label{lem:local}
+For $n\ge0$, $[x]\alpha_n=-(u_1+u_2+\cdots+u_{dn})$.  Consequently, for $n\ge1$,
+$$
+[x]\alpha_{n-1}=[x]\alpha_n+u_{dn-d+1}+\cdots+u_{dn},\qquad
+\tau_{n-1}(0)=w_{n-1}-v_{dn-d}.
+$$
+\end{Lemma}
+
+\begin{proof}
+The second coordinate of $\Theta_n=M_{dn}\theta_n$ is
+$\bar B_n(x^d)=\alpha_nB_{dn}+x^2\tau_nB_{dn-1}$.  Since $d\ge2$, the coefficient of $x$
+gives $0=[x]\alpha_n+[x]B_{dn}$, where $[x]B_{dn}=u_1+\cdots+u_{dn}$.  The last formula
+is Theorem~\ref{thm:inv} for $n-1$.
+\end{proof}
+
+\begin{Corollary}\label{coro:count}
+For $n\ge1$, the outputs of the block of index $n$ are rational functions, without $c_j$, of
+the letters $u_{dn-d+1},\ldots,u_{dn}$, $v_{dn-d},\ldots,v_{dn-1}$, of $\bar u_{n+1},\bar v_n$,
+and of the following $4r-1$ numbers: the coefficients of $\alpha_n$ and $\tau_n$, the
+number $w_{n-1}$, and the coefficients $[x^i]\alpha_{n-1}$ $(2\le i\le r)$,
+$[x^i]\tau_{n-1}$ $(1\le i\le r-1)$.  The block also returns
+$w_n=\kappa_nw_{n-1}$.  For $e=d$ these are the three numbers $[x]\alpha_n$, $\tau_n$,
+$w_{n-1}$.
+\end{Corollary}
+
+If one keeps the letters of the two previous blocks, the state can be reduced to
+$\theta_n$ alone, as long as $r\le d$.
+
+\begin{Theorem}\label{thm:back}
+Let $n\ge2$.  Then
+\begin{equation}\label{eq:back}
+\bar v_{n-1}x^{2d}\,\theta_{n-2}\equiv-\,T_{n-2}T_{n-1}\,\theta_n\pmod{D_n}.
+\end{equation}
+Suppose $\bar u_n\ne0$.  If $r\le d$, then $(\theta_{n-2},\theta_{n-1})$ is the only pair of
+vectors $(\alpha,x^2\tau)^\top$ of polynomials with $\alpha(0)=1$, $\deg\alpha\le r$,
+$\deg\tau\le r-1$ that satisfies \eqref{eq:Tn} with index $n-1$; explicitly, $\alpha_{n-2}$
+and $\tau_{n-2}$ are the polynomials of degree $<d$ (of degree $\le d$ with constant term $1$
+for $\alpha_{n-2}$ when $r=d$) with the residues modulo $D_n$ given by \eqref{eq:back}, $x$
+being invertible modulo $D_n$, and
+$$
+\theta_{n-1}=\bigl(T_{n-1}\theta_n+\bar v_{n-1}x^{2d}\,T_{n-2}^{-1}\theta_{n-2}\bigr)/D_n .
+$$
+If $r>d$, the solutions form an affine space of dimension $2(r-d)$.
+\end{Theorem}
+
+\begin{proof}
+Multiplying \eqref{eq:Tn} with index $n-1$ by $T_{n-2}$,
+$$
+T_{n-2}T_{n-1}\theta_n=D_n\,T_{n-2}\theta_{n-1}-\bar v_{n-1}x^{2d}\theta_{n-2};
+$$
+reduce it modulo $D_n$.  If two pairs $(\theta_{n-2},\theta_{n-1})$ satisfy this equation,
+their difference $(\delta',\delta)$ satisfies $D_nT_{n-2}\delta=\bar v_{n-1}x^{2d}\delta'$.
+Since $D_n$ is prime to $x$, $D_n$ divides both entries of
+$\delta'=(\delta\alpha',x^2\delta\tau')^\top$, so $\delta\alpha'=D_np$ and $\delta\tau'=D_nq$
+with $p(0)=0$ (as $\delta\alpha'(0)=0$), $\deg p\le r-d$, $\deg q\le r-1-d$.  If $r\le d$
+this forces $p=q=0$, then $\delta=0$ since $\det T_{n-2}\ne0$.  If $r>d$, every such
+$(p,q)$ gives a solution: $\delta=\bar v_{n-1}x^{2d}T_{n-2}^{-1}(p,x^2q)^\top$ is, by
+\eqref{eq:Tinv} with $n-1$ in place of $n$, $\kappa_{n-1}$ times
+$$
+\begin{pmatrix}-x^2\bigl(v_{dn-2d}B_{d-2,dn-2d+1}\,p+B_{d-1,dn-2d}\,q\bigr)\\
+x^2\bigl(v_{dn-2d}B_{d-1,dn-2d+1}\,p+B_{d,dn-2d}\,q\bigr)\end{pmatrix},
+$$
+whose first entry vanishes at $0$ and has degree $\le r$, and whose second entry is $x^2$
+times a polynomial of degree $\le r-1$.  The dimension is $(r-d)+(r-d)$.
+\end{proof}
+
+\begin{Corollary}\label{coro:count2}
+If $r\le d$ and $\bar u_n\ne0$, the block of index $n$ is a function, without $c_j$, of the
+letters of the blocks of index $n-2$ and $n-1$, of $\bar u_n,\bar v_{n-1},\bar u_{n+1},
+\bar v_n$, and of the $2r$ coefficients of $\alpha_n,\tau_n$.
+\end{Corollary}
+
+The Jacobian of the block map, computed numerically (program \texttt{t2\_structure.sage},
+part S3), has full rank $4r$ for $(d,e)=(2,2)$, $(2,3)$, $(3,3)$, $(3,4)$, $(4,4)$ and a
+kernel of dimension $2=2(r-d)$ for $(d,e)=(2,4)$, in accordance with Theorem~\ref{thm:back}.
+In practice it is simpler to carry $\theta_{n-1}$ (or the data of
+Corollary~\ref{coro:count}) than to reconstruct it by \eqref{eq:back}.
+
+% =======================================================
+\section{Ghost letters}\label{sec:ghost}
+
+We write $K(c_1,\ldots,c_p;\ell_2,\ldots,\ell_p)$ for the continuant with partial
+denominators $c_i$ and links $\ell_i$: $K()=1$, $K(c_1)=c_1$, and
+$$
+K(c_1,\ldots,c_p)=c_pK(c_1,\ldots,c_{p-1})+\ell_pK(c_1,\ldots,c_{p-2}).
+$$
+So $B_{m,s}=K(b_{s+1},\ldots,b_{s+m};a_{s+2},\ldots,a_{s+m})$.  We use the reversal symmetry
+$$
+K(c_1,\ldots,c_p;\ell_2,\ldots,\ell_p)=K(c_p,\ldots,c_1;\ell_p,\ldots,\ell_2)
+$$
+and the splitting formula (the links being omitted from the notation)
+\begin{multline}\label{eq:split}
+K(c_1,\ldots,c_q)=K(c_1,\ldots,c_p)\,K(c_{p+1},\ldots,c_q)\\
++\ell_{p+1}K(c_1,\ldots,c_{p-1})\,K(c_{p+2},\ldots,c_q).
+\end{multline}
+
+\begin{Definition}
+We say that $\theta_n$ \emph{has ghost letters} if the power series $-\tau_n/\alpha_n$ has a
+$J$-fraction of exactly $r$ levels,
+$$
+-\frac{\tau_n}{\alpha_n}=\cFrac{v'_{n,0}}{1+u'_{n,1}x}-\cFrac{v'_{n,1}x^2}{1+u'_{n,2}x}
+-\cdots-\cFrac{v'_{n,r-1}x^2}{1+u'_{n,r}x},
+\qquad v'_{n,0}\cdots v'_{n,r-1}\ne0 .
+$$
+We write $b'_{n,i}=1+u'_{n,i}x$ and $a'_{n,i}=-v'_{n,i-1}x^2$.
+\end{Definition}
+
+If $\theta_n$ has ghost letters, then
+$$
+\alpha_n=K(b'_{n,1},\ldots,b'_{n,r}),\qquad x^2\tau_n=a'_{n,1}K(b'_{n,2},\ldots,b'_{n,r})
+$$
+(links $a'_{n,i}$): the two continuants are coprime by the determinant formula, have constant
+term $1$, and have the same ratio as $\alpha_n$ and $x^2\tau_n$, which are coprime since a
+common factor of degree $g$ would give a $J$-fraction with at most $r-g$ levels.  In
+particular $v'_{n,0}=-\tau_n(0)$, and, by \eqref{eq:split},
+$\Theta_n=\alpha_n\Pi_{dn}+x^2\tau_n\Pi_{dn-1}$ is the convergent of order $dn+r$ of the
+$J$-fraction whose letters are those of $J$ up to the level $dn$, followed by the ghost
+letters.  This gives their meaning.
+
+\begin{Theorem}\label{thm:ghost}
+Let $n\ge1$ and $R_n(x)=P(x)\bar A_n(x^d)/\bar B_n(x^d)\in\KK[[x]]$.  The following are
+equivalent:
+\begin{itemize}
+\item[(i)] $\theta_n$ has ghost letters;
+\item[(ii)] $\gcd\bigl(P(x),\bar B_n(x^d)\bigr)=1$ and the Hankel determinants
+$H_m(R_n)$, $dn<m\le dn+r$, are nonzero.
+\end{itemize}
+In that case the $J$-fraction of $R_n$ has the letters $u_1,\ldots,u_{dn}$,
+$v_0,\ldots,v_{dn-1}$ of $J$, followed by $u_{dn+i}(R_n)=u'_{n,i}$ $(1\le i\le r)$ and
+$v_{dn+i}(R_n)=v'_{n,i}$ $(0\le i\le r-1)$, and it stops there: $H_m(R_n)=0$ for $m>dn+r$.
+Moreover $v_{dn}-v'_{n,0}=w_n\ne0$.
+\end{Theorem}
+
+\begin{proof}
+Since $\bar B_n(x^d)(J-R_n)=O(x^{2dn})$, the series $J$ and $R_n$ agree up to $x^{2dn-1}$;
+hence $H_m(R_n)=H_m(J)\ne0$ for $m\le dn$, and the first letters of $R_n$ are those of $J$,
+up to $u_{dn}$ and $v_{dn-1}$.
+
+(i)$\Rightarrow$(ii).  The finite $J$-fraction described before the theorem has nonzero
+$v$'s, and its last convergent is $\Theta_n$; hence its value is $R_n$, and, by the
+uniqueness of the $J$-fraction of a power series, its letters are those of $R_n$.  Thus
+$H_m(R_n)\ne0$ for $m\le dn+r$ and $H_m(R_n)=0$ for $m>dn+r$.  Finally
+$\gcd(\alpha_n,\tau_n)=1$, and Corollary~\ref{coro:inv}(c) applies.
+
+(ii)$\Rightarrow$(i).  Let $\Pi'_N=(A'_N,B'_N)$ be the convergents of $R_n$, for $N\le
+dn+r$; so $\Pi'_N=\Pi_N$ for $N\le dn$.  Write $\Theta_n=(A,B)$.  The polynomial
+$B'_{dn+r}A-A'_{dn+r}B=B\,(B'_{dn+r}R_n-A'_{dn+r})$ is $O(x^{2dn+2r})$ and has degree at
+most $2dn+2r-1$, so it vanishes.  As $\gcd(A,B)=\gcd(P,\bar B_n(x^d))=1$, we get
+$\Pi'_{dn+r}=q\,\Theta_n$ for a polynomial $q$ with $q(0)=1$.  By Lemma~\ref{lem:prod} applied
+to the letters of $R_n$,
+$\Pi'_{dn+r}=K(b'_{dn+1},\ldots,b'_{dn+r})\Pi_{dn}+a'_{dn+1}K(b'_{dn+2},\ldots,b'_{dn+r})
+\Pi_{dn-1}$, where now $b'_j,a'_j$ are the letters of $R_n$.  Since $\Pi_{dn},\Pi_{dn-1}$ are
+linearly independent, $q\alpha_n$ and $qx^2\tau_n$ are these two continuants; their ratio
+$-\tau_n/\alpha_n$ is therefore the $r$-level $J$-fraction with the letters of $R_n$, whose
+$v$'s are nonzero.  This is (i).  The last assertion is Theorem~\ref{thm:inv}.
+\end{proof}
+
+\begin{Theorem}[letters only]\label{thm:letters}
+Let $n\ge1$, $s=dn-d$, and suppose that $\theta_{n-1}$ and $\theta_n$ have ghost letters
+(for $n=1$: $\theta_0=(1,0)^\top$, so that $Q^{(1)}_m=v_0B_{m-1,1}$, and we put
+$v'_{0,0}=0$).
+\begin{itemize}
+\item[(a)] For $m\ge1$,
+\begin{multline*}
+x^2Q^{(n)}_m=K\bigl(b'_{n-1,r},\ldots,b'_{n-1,1},\,0,\,b_{s+1},\ldots,b_{s+m};\\
+a'_{n-1,r},\ldots,a'_{n-1,2},\,a'_{n-1,1},\,-a_{s+1},\,a_{s+2},\ldots,a_{s+m}\bigr),
+\end{multline*}
+a continuant in which the reversed ghost fraction of index $n-1$ and the real fraction
+starting at level $s+1$ are joined by a letter $0$.  Hence $X_n$ and $Z_n$ in \eqref{eq:XZ}
+are expressed by letters only, real and ghost, and
+\begin{equation}\label{eq:vprodghost}
+v_{dn}-v'_{n,0}=\kappa_n\,\bigl(v_{dn-d}-v'_{n-1,0}\bigr),
+\end{equation}
+which is \cite[(37)]{HanMahler} when there are no ghost letters ($v'=0$).
+\item[(b)] If also $\theta_{n+1}$ has ghost letters, the descent of the block of index $n$,
+continued for $r$ more steps by the same rules, gives the ghost letters
+$v'_{n+1,0},u'_{n+1,1},\ldots,u'_{n+1,r}$ and ends with $W_{d+r}=1$; that is,
+$$
+\frac{X_n}{Z_n/v_{dn}}=b_{dn+1}+\cFrac{a_{dn+2}}{b_{dn+2}}+\cdots+
+\cFrac{a_{dn+d}}{b_{dn+d}}+\cFrac{a'_{n+1,1}}{b'_{n+1,1}}+\cdots+
+\cFrac{a'_{n+1,r}}{b'_{n+1,r}},
+$$
+a Euclidean descent of length $d+r$, as \cite[(43)]{HanMahler} is of length $d$.
+\end{itemize}
+\end{Theorem}
+
+\begin{proof}
+(a) Split the continuant at the letter $0$ by \eqref{eq:split}: it equals
+\begin{multline*}
+K(b'_{n-1,r},\ldots,b'_{n-1,1})\bigl(0\cdot B_{m,s}-a_{s+1}B_{m-1,s+1}\bigr)\\
++a'_{n-1,1}K(b'_{n-1,r},\ldots,b'_{n-1,2})\,B_{m,s},
+\end{multline*}
+and, by reversal, $K(b'_{n-1,r},\ldots,b'_{n-1,1})=\alpha_{n-1}$,
+$a'_{n-1,1}K(b'_{n-1,r},\ldots,b'_{n-1,2})=x^2\tau_{n-1}$, and $-a_{s+1}=v_sx^2$.  This is
+$x^2Q^{(n)}_m$.  Formula \eqref{eq:vprodghost} is $w_n=\kappa_nw_{n-1}$ with
+$w_m=v_{dm}+\tau_m(0)$ and $\tau_m(0)=-v'_{m,0}$.
+(b) We have $W_d=\alpha_{n+1}=K(b'_{n+1,1},\ldots,b'_{n+1,r})$ and
+$$
+W_{d-1}=b_{dn+d}W_d+x^2\tau_{n+1}=b_{dn+d}W_d+a'_{n+1,1}K(b'_{n+1,2},\ldots,b'_{n+1,r});
+$$
+the continuant recurrence of the ghost fraction continues the descent, with the same
+rules since all the $W$'s have constant term $1$.
+\end{proof}
+
+So, as long as the ghost letters exist, the general algorithm is Algorithm~II of
+\cite{HanMahler} with a descent of length $d+r$, whose input pair $(X_n,Z_n)$ is made of
+continuants of real and ghost letters.  The state is then: the real letters of block $n-1$
+and the ghost letters of indices $n-1$ and $n$ (together $4r$ numbers, two of which are
+redundant by Lemma~\ref{lem:local}, now $u'_{n-1,1}+\cdots+u'_{n-1,r}$ and $v'_{n-1,0}$).
+
+\begin{Remark}[vanishing ghost letters]\label{rem:vanish}
+By Theorem~\ref{thm:ghost}, a ghost $v'_{n,j}$ vanishes (or the ghost fraction has fewer than
+$r$ levels) exactly when $P(x)$ and $\bar B_n(x^d)$ have a common factor, or when
+$H_{dn+j+1}(R_n)=0$ for some $0\le j<r$.  This does not affect the algorithm of
+Theorem~\ref{thm:algo}, which never divides by a ghost letter, nor the normality of $J$; only
+the letters-only form of Theorem~\ref{thm:letters} breaks down at such an $n$.  Examples
+(program \texttt{t2\_structure.sage}, parts S4, S5):
+\begin{itemize}
+\item over $\QQ$, $d=2$, $P=1+x-5x^2-5x^3=(1+x)(1-5x^2)$ and $\bar J=J$: $\alpha_n=1-x^2$ and
+$\tau_n\in\QQ(1+x)$ for $n=1,3,5$, so that $\gcd(\alpha_n,\tau_n)=1+x$; here
+$J=(1-x)^{-1}\prod_{t\ge1}(1-5x^{2^t})$;
+\item over $\FF_{31}$, $\bar J=J$, $300$ random $P$ for each $(d,e)$, blocks $n\le15$ as long
+as $J$ stays normal: a ghost $v'$ vanishes in $127/1365$, $142/1695$, $167/1380$, $70/870$,
+$91/960$, $33/495$ blocks for $(d,e)=(2,2)$, $(2,3)$, $(2,4)$, $(3,3)$, $(3,4)$, $(4,4)$.
+In $211$ of these $630$ blocks $\gcd(\alpha_n,\tau_n)\ne1$; in the others a Hankel
+determinant $H_{dn+j+1}(R_n)$ vanishes.
+\end{itemize}
+\end{Remark}
+
+% =======================================================
+\section{Explicit recurrences}\label{sec:explicit}
+
+\subsection{Saved block formulas}
+The program \texttt{t2\_gen\_recurrence.sage} runs the block of index $n=k+1\ge1$ of
+Theorem~\ref{thm:algo} symbolically, with independent symbols for the letters
+$u_{dk+1},\ldots,u_{dk+d}$, $v_{dk},\ldots,v_{dk+d-1}$ of the previous block, for
+$\bar u_{k+2}$, $\bar v_{k+1}$, and for the coefficients of $\alpha_k,\tau_k,\alpha_{k+1},
+\tau_{k+1}$.  It saves a straight-line program in \texttt{t2\_recurrence\_d<d>\_e<e>.txt},
+one line \texttt{name = expression} per quantity, in evaluation order: first the
+coefficients of $X_n$ and $Z_n$, given by \eqref{eq:XZ}; then, after a marker line
+\texttt{\# descent}, the letters $v_{dk+d}$, $u_{dk+d+1}$, $v_{dk+d+1},\ldots,u_{dk+2d}$, the
+coefficients of the descent, and the coefficients of $\alpha_{k+2}$, $\tau_{k+2}$.  The
+initial block ($k=-1$) is obtained by skipping the lines before the marker and putting
+$X_0=1+\bar u_1x^d$, $Z_0=\bar v_0P$.  Files were produced for
+$(d,e)=(2,2)$, $(2,3)$, $(2,4)$, $(3,3)$, $(3,4)$, $(3,5)$, $(4,4)$, $(4,6)$.  The program
+\texttt{t2\_check.sage} evaluates them block by block and recovers the $J$-fraction computed
+directly from the power series, up to the level $40$, both for $\bar J=J$ and for a random
+finite $J$-fraction $\bar J$.
+
+\subsection{The case $e=d$}
+Then $r=1$, $\alpha_n=1+a_nx$, $\tau_n=t_n$ is a constant, and (when $t_n\ne0$) the ghost
+letters are $u'_{n,1}=a_n$, $v'_{n,0}=-t_n$.
+
+\begin{Proposition}\label{prop:edd}
+Let $e=d$, $n\ge1$, $s=dn-d$, and put
+$$
+\sigma=\frac{\bar v_n}{v_{s+1}\cdots v_{s+d-1}},\qquad w=w_n=\frac{\sigma\,w_{n-1}}{v_s},\qquad
+a'=a_n+u_{s+1}+\cdots+u_{s+d}.
+$$
+Then
+\begin{align*}
+X_n&=(1+\bar u_{n+1}x^d)(1+a_nx)+x^2\bigl(\sigma(1+a'x)B_{d-2,s+1}+(w-\sigma)B_{d-1,s}\bigr),\\
+Z_n&=-(1+\bar u_{n+1}x^d)\,t_n+\sigma(1+a'x)B_{d-1,s+1}+(w-\sigma)B_{d,s},
+\end{align*}
+$v_{dn}=w-t_n$, and the descent gives $u_{dn+1},\ldots,u_{dn+d}$, $v_{dn+1},\ldots,v_{dn+d-1}$,
+$a_{n+1}$, $t_{n+1}$.  The state carried from block to block is $(a_n,t_n,w_n)$.
+\end{Proposition}
+
+\begin{proof}
+In \eqref{eq:Q}, $\alpha_{n-1}=1+a'x$ by Lemma~\ref{lem:local}, $\kappa_nv_s=\sigma$, and
+$\kappa_n\tau_{n-1}=\kappa_n(w_{n-1}-v_s)=w-\sigma$ by Lemma~\ref{lem:local} and
+Theorem~\ref{thm:inv}.  So the formulas are \eqref{eq:XZ}.
+\end{proof}
+
+For $d=2$ we write the relation \eqref{eq:Theta} in the basis $\Pi_{2n+1}$, $x\Pi_{2n}$,
+$x^2\Pi_{2n-1}$: by \eqref{eq:rec},
+\begin{gather*}
+\Theta_n=\Pi_{2n+1}+\lambda_n x\,\Pi_{2n}+\mu_n x^2\,\Pi_{2n-1},\\
+\alpha_n=1+(u_{2n+1}+\lambda_n)x,\qquad \tau_n=\mu_n-v_{2n},
+\end{gather*}
+which defines the constants $\lambda_n,\mu_n$ $(n\ge1)$.  Thus $\lambda_n=a_n-u_{2n+1}$ and,
+by Theorem~\ref{thm:inv}, $\mu_n=w_n$.
+
+\begin{Proposition}[$d=e=2$]\label{prop:d2}
+Let $d=2$, $P(x)=1+c_1x+c_2x^2$, and $J(x)=P(x)\bar J(x^2)$, with normal $J$-fractions.
+For $n\ge1$, let $N=2n$ and
+$$
+Q=\mu_n\bigl(u_N^2+\bar u_{n+1}+v_{N-1}\bigr)-\lambda_nu_Nv_N-\bar v_n.
+$$
+Then
+\begin{gather*}
+v_{N+1}=\lambda_nu_{N+1}-\mu_n-\frac{Q}{v_N},\qquad
+\mu_{n+1}=\frac{\mu_n\,\bar v_{n+1}}{v_Nv_{N+1}},\\
+u_{N+2}=\lambda_n+\frac{u_{N+1}Q+v_N\bigl(\bar u_{n+1}\lambda_n-\mu_nu_N+\lambda_nv_N\bigr)}
+{v_Nv_{N+1}},\\
+v_{N+2}=u_{N+2}(\lambda_n-u_{N+2})+\mu_{n+1}-\bar u_{n+1}+\frac{Q}{v_N},\\
+\lambda_{n+1}=\frac{\bar v_{n+1}\bigl(\mu_n(u_{N+1}+u_{N+2})+\lambda_nv_N\bigr)}
+{v_Nv_{N+1}v_{N+2}},\qquad
+u_{N+3}=\lambda_n-u_{N+2}-\lambda_{n+1}.
+\end{gather*}
+The initial values are $v_0=\bar v_0$, $u_1=-c_1$, $v_1=c_2-c_1^2-\bar u_1$,
+$u_2=c_1+c_1c_2/v_1$,
+$$
+v_2=\frac{\bar v_1}{v_1}-c_2-\frac{c_1c_2u_2}{v_1},\qquad
+\mu_1=\frac{\bar v_1}{v_1},\qquad
+\lambda_1=\frac{\bar v_1u_2}{v_1v_2},\qquad
+u_3=-\frac{c_1c_2}{v_1}-\lambda_1 .
+$$
+\end{Proposition}
+
+In the self-referential case ($\bar J=J$, $\bar u_1=-c_1$, $\bar v_0=1$) this gives
+$v_1=c_1+c_2-c_1^2$, $\mu_1=1$ and $\lambda_1=u_2/v_2$.  The block of index $n$ uses
+$\bar v_n$, $\bar u_{n+1}$, $\bar v_{n+1}$, which are known in the self-referential case since
+$n+1\le N$.  The formula for $\mu_{n+1}$ is $w_{n+1}=\kappa_{n+1}w_n$.
+
+\begin{proof}
+The six formulas express the outputs of the blocks of index $n$ and $n+1$ of
+Theorem~\ref{thm:algo}, rewritten in terms of $\lambda_n,\mu_n,\lambda_{n+1},\mu_{n+1}$; the
+identity between the two sides is an identity of rational functions in the independent
+parameters $u_{2n-1}$, $u_{2n}$, $v_{2n-2}$, $v_{2n-1}$, the coefficients of
+$\alpha_{n-1}$, $\tau_{n-1}$, $\alpha_n$, $\tau_n$, and $\bar u_{n+1}$, $\bar u_{n+2}$,
+$\bar v_n$, $\bar v_{n+1}$, which we checked symbolically (program
+\texttt{t1\_verify.sage}, part (B)).  The initial values are the blocks $n=0$ and $n=1$ of
+Theorem~\ref{thm:algo} with generic $c_1$, $c_2$, $\bar u_1$, $\bar u_2$, $\bar v_0$,
+$\bar v_1$ (part (C) of the same program); for instance the block $n=0$ is the descent
+applied to $X_0=1+\bar u_1x^2$ and $Z_0=\bar v_0(1+c_1x+c_2x^2)$, which gives $u_1$, $v_1$,
+$u_2$, $\alpha_1=1-(c_1c_2/v_1)x$ and $\tau_1=c_2+c_1c_2u_2/v_1$.
+\end{proof}
+
+\begin{Remark}\label{rem:d2old}
+If $c_2=0$, then $\alpha_n=1$ and $\tau_n=0$, that is, $\lambda_n=-u_{2n+1}$ and
+$\mu_n=v_{2n}$.  The formula for $\mu_{n+1}$ becomes $v_{2n+2}=\bar v_{n+1}/v_{2n+1}$, and,
+since then $u_j=(-1)^jc_1$ and $\bar v_n=v_{2n-1}v_{2n}$, one finds $Q=\bar u_{n+1}v_{2n}$ and
+$v_{2n+1}=-c_1^2-\bar u_{n+1}-v_{2n}$.  This is \cite[Proposition~1]{HanMahler}.
+\end{Remark}
+
+\begin{Example}\label{ex:d2}
+For the product $J=\prod_{t\ge0}P(x^{2^t})$:
+\begin{itemize}
+\item $P=1+2x+3x^2$: $(u_1,\ldots,u_4)=(-2,8,-\tfrac{146}{25},-\tfrac{5636}{1475})$,
+$(v_0,\ldots,v_4)=(1,1,-50,\tfrac{59}{625},-\tfrac{40225}{3481})$; no $v_j$ vanishes for
+$j\le12$.
+\item $P=1+x+x^2$: $v_0=v_1=1$, $v_2=-2$, $v_3=0$, so that $H_4(J)=0$ and $J$ is not normal.
+\item $P=(1+x)^2$: $v_2=0$; $P=1-x+2x^2$: $v_1=0$.
+\end{itemize}
+\end{Example}
+
+\begin{Proposition}[$d=e=3$]\label{prop:rec33}
+For $k\ge0$ write $U_j=u_{3k+j}$, $V_j=v_{3k+j}$, $\alpha_{k+1}=1+ax$, $\tau_{k+1}=t$,
+$\alpha_k=1+a'x$, $\tau_k=t'$, so that $a'=a+U_1+U_2+U_3$ and $t'=w_k-V_0$.  Let
+\begin{gather*}
+\sigma=\frac{\bar v_{k+1}}{V_1V_2},\qquad w=\frac{\sigma(V_0+t')}{V_0}\ (=w_{k+1}),\\
+G=\sigma a'+U_1(w-\sigma),\qquad E_1=\sigma(U_2+a')+(U_1+U_2)(w-\sigma),\\
+E_2=\sigma U_2a'+(U_1U_2-V_1)(w-\sigma),\\
+X_1=a,\quad X_2=w,\quad X_3=\bar u_{k+2}+E_1,\quad X_4=\bar u_{k+2}\,a+E_2,\\
+V_3=w-t,\qquad z_1=\frac{U_3w+E_1}{V_3},\qquad z_2=\frac{U_3E_1+E_2-V_2w}{V_3},\\
+z_3=\frac{U_3E_2-V_2G-\bar u_{k+2}\,t}{V_3}.
+\end{gather*}
+Then
+\begin{gather*}
+U_4=X_1-z_1,\qquad V_4=z_2+U_4z_1-X_2,\\
+y_1=\frac{z_3+U_4z_2-X_3}{V_4},\qquad y_2=\frac{U_4z_3-X_4}{V_4},\\
+U_5=z_1-y_1,\qquad V_5=y_2+U_5y_1-z_2,\qquad a''=\frac{U_5y_2-z_3}{V_5},\\
+U_6=y_1-a'',\qquad \alpha_{k+2}=1+a''x,\qquad \tau_{k+2}=y_2-U_6\,a''.
+\end{gather*}
+The initial values are given by the formulas following ``Then'', with $V_3,U_4,V_4,\ldots$
+replaced by $v_0,u_1,v_1,\ldots$, and $V_3=\bar v_0$, $(X_1,X_2,X_3,X_4)=(0,0,\bar u_1,0)$,
+$z_i=c_i$.  For $\bar J=J$: $v_0=1$, $u_1=-c_1$, $v_1=c_2-c_1^2$, $v_2=-\Delta/v_1^2$,
+$u_2=-(c_1^3-2c_1c_2+c_1+c_3)/v_1$, $\alpha_1=1+c_3(c_2^2-c_1^2-c_1c_3)\Delta^{-1}x$, where
+$\Delta=c_1^4-3c_1^2c_2+c_2^3-2c_1c_2c_3+c_1^2+2c_1c_3+c_3^2$.
+\end{Proposition}
+
+\begin{proof}
+This is Proposition~\ref{prop:edd} for $d=3$ followed by the descent, written with the
+coefficients $z_i$ of $Z_n/v_{dn}$ and $y_i$ of $W_2$.  The identity with the file
+\texttt{t2\_recurrence\_d3\_e3.txt}, as rational functions of the independent inputs
+$U_1,U_2,U_3,V_0,V_1,V_2,\bar u_{k+2},\bar v_{k+1},a,t,a',t'$, is checked by
+\texttt{t2\_props.sage}; the initial values are the descent applied to $(1-c_1x^3,P)$.
+\end{proof}
+
+\subsection{The case $(d,e)=(2,3)$}
+Here $r=2$, and the state contains $\alpha_k$ and $\tau_k$ with their second coefficients.
+
+\begin{Proposition}[$d=2$, $e=3$]\label{prop:rec23}
+For $k\ge0$ write $U_j=u_{2k+j}$, $V_j=v_{2k+j}$, $\bar u=\bar u_{k+2}$, $\bar v=\bar v_{k+1}$,
+\begin{gather*}
+\alpha_{k+1}=1+a_1x+a_2x^2,\qquad \tau_{k+1}=t_0+t_1x,\\
+\alpha_k=1+a'_1x+a'_2x^2,\qquad \tau_k=t'_0+t'_1x .
+\end{gather*}
+Let $\rho=\bar v/(V_0V_1)$ and
+\begin{gather*}
+w=\rho(V_0+t'_0),\qquad E_1=\rho(V_0a'_1+U_1t'_0+t'_1),\qquad E_2=\rho(V_0a'_2+U_1t'_1),\\
+X_1=a_1,\quad X_2=a_2+\bar u+w,\quad X_3=\bar ua_1+E_1,\quad X_4=\bar ua_2+E_2,\\
+V_2=w-t_0,\qquad
+z_1=\frac{U_2w+E_1-t_1}{V_2},\qquad z_2=\frac{U_2E_1+E_2-\bar vt'_0/V_0-\bar ut_0}{V_2},\\
+z_3=\frac{U_2E_2-\bar vt'_1/V_0-\bar ut_1}{V_2}.
+\end{gather*}
+Then
+\begin{gather*}
+U_3=X_1-z_1,\qquad V_3=z_2+U_3z_1-X_2,\\
+y_1=\frac{z_3+U_3z_2-X_3}{V_3},\qquad y_2=\frac{U_3z_3-X_4}{V_3},\qquad U_4=z_1-y_1,\\
+\alpha_{k+2}=1+y_1x+y_2x^2,\qquad
+\tau_{k+2}=(z_2-y_2-U_4y_1)+(z_3-U_4y_2)x .
+\end{gather*}
+Here $w=w_{k+1}$, $a'_1=a_1+U_1+U_2$ and $t'_0=w_k-V_0$ (Lemma~\ref{lem:local}).  The
+initial values are given by the formulas following ``Then'', with $V_2,U_3,\ldots$ replaced by
+$v_0,u_1,\ldots$, and $V_2=\bar v_0$, $(X_1,\ldots,X_4)=
+(0,\bar u_1,0,0)$, $z_i=c_i$.  For $\bar J=J$: $v_0=1$, $u_1=-c_1$, $v_1=c_1+c_2-c_1^2$,
+$u_2=-(c_1^3-c_1^2-2c_1c_2+c_3)/v_1$,
+$\alpha_1=1+\frac{c_3-c_1c_2}{v_1}x-\frac{c_1c_3}{v_1}x^2$, and
+$$
+v_1^2\,\tau_1=c_2^3+2c_1c_2^2-c_1^3c_2+c_1^2c_2-2c_1c_2c_3+c_3^2
+-c_3\,(c_1^3-c_1^2-2c_1c_2-c_2^2+c_1c_3)\,x .
+$$
+\end{Proposition}
+
+\begin{proof}
+Here $Q^{(k+1)}_1=V_0\alpha_k+(1+U_1x)\tau_k$ and, by the continuant recurrence,
+$Q^{(k+1)}_2=(1+U_2x)Q^{(k+1)}_1-V_1x^2\tau_k$; thus $\rho Q^{(k+1)}_1=w+E_1x+E_2x^2$ and
+\eqref{eq:XZ} gives the $X_i$ and $V_2z_i$.  The rest is the descent.  The identity with
+the file \texttt{t2\_recurrence\_d2\_e3.txt}, as rational functions of the independent
+inputs, is checked by \texttt{t2\_props.sage}, which also computes the initial values.
+\end{proof}
+
+\subsection{The change of base $d\to d^2$}
+For $n\ge1$ let $G_n=M_{dn}^{-1}[\Theta_n,\Theta_{n-1}]=[\theta_n,\,T_{n-1}^{-1}\theta_{n-1}]$,
+the $2\times2$ matrix that is the state of the algorithm in its matrix form:
+$T_nG_{n+1}=G_n\bigl(\begin{smallmatrix}D_{n+1}&1\\-\bar v_nx^{2d}&0\end{smallmatrix}\bigr)$.
+
+\begin{Proposition}\label{prop:base}
+Suppose $\bar J(x)=\bar P(x)\bar{\bar J}(x^d)$, so that the series
+$J(x)=P(x)\bar P(x^d)\,\bar{\bar J}(x^{d^2})$ is a Mahler transform of base $d^2$ with a
+multiplier of degree $e+d\bar e$, and suppose $J,\bar J,\bar{\bar J}$ are normal.  Let $G'_n$
+be the state of the algorithm for this base-$d^2$ transform, and $\bar G_n$ that for
+$\bar J=\bar P(x)\bar{\bar J}(x^d)$.  Then
+$$
+G'_n=G_{dn}(x)\,\bar G_n(x^d)\qquad(n\ge1).
+$$
+In particular $\theta'_n=G_{dn}(x)\,\bar\theta_n(x^d)$, and $r'=e+d\bar e-d^2+1=r+d\bar r$.
+In the self-referential case $\bar J=J$, $\bar P=P$, this reads $G'_n=G_{dn}(x)G_n(x^d)$.
+\end{Proposition}
+
+\begin{proof}
+Let $\bar\Theta_n=(\bar P(y)\bar{\bar A}_n(y^d),\bar{\bar B}_n(y^d))=\bar M_{dn}(y)\bar\theta_n(y)$,
+where $\bar M$ is built on the convergents of $\bar J$.  Substitute $y=x^d$ and multiply the
+first coordinates by $P(x)$: the columns of $\bar M_{dn}(x^d)$ become $\Theta_{dn},
+\Theta_{dn-1}$, and $\bar\Theta_n$ becomes $\Theta'_n=(P(x)\bar P(x^d)\bar{\bar A}_n
+(x^{d^2}),\bar{\bar B}_n(x^{d^2}))$.  Hence $[\Theta'_n,\Theta'_{n-1}]=[\Theta_{dn},
+\Theta_{dn-1}]\,\bar G_n(x^d)=M_{d^2n}G_{dn}(x)\bar G_n(x^d)$.
+\end{proof}
+
+% =======================================================
+\section{Congruences modulo $p$: the method}\label{sec:modp}
+
+\subsection{The recurrences with a state}
+We now write the self-referential recurrences for the product \eqref{eq:prodJ} as a block map
+with a state.  A \emph{state} is a quadruple $s=(\alpha,\tau,G^{(0)},G^{(1)})$ of polynomials
+in $\KK[x]$, and a \emph{letter} is a pair $\lambda=(\bar u,\bar v)\in\KK^2$.  The block map
+$$
+\Phi(\lambda,s)=\bigl(L_1,\ldots,L_d;\,s'\bigr)
+$$
+is defined as follows.  Put
+\begin{gather*}
+X=(1+\bar ux^d)\,\alpha-\bar v\,G^{(0)},\qquad
+Z=-x^{-2}\bigl((1+\bar ux^d)\,x^2\tau-\bar v\,G^{(1)}\bigr),\\
+v^{(0)}=Z(0),\qquad W_0=X,\qquad W_1=Z/v^{(0)},
+\end{gather*}
+and, for $j=1,\ldots,d-1$,
+\begin{gather*}
+u^{(j)}=[x]W_{j-1}-[x]W_j,\qquad v^{(j)}=[x^2]W_j+u^{(j)}[x]W_j-[x^2]W_{j-1},\\
+W_{j+1}=\frac{(1+u^{(j)}x)W_j-W_{j-1}}{v^{(j)}x^2}.
+\end{gather*}
+Finally $\alpha'=W_d$, $u^{(d)}=[x]W_{d-1}-[x]W_d$,
+$\tau'=x^{-2}\bigl(W_{d-1}-(1+u^{(d)}x)\alpha'\bigr)$, $L_j=(u^{(j)},v^{(j-1)})$ for
+$1\le j\le d$, and
+$$
+\bigl(G'^{(0)},G'^{(1)}\bigr)^{\top}=x^{2d}\,T^{-1}\bigl(\alpha,x^2\tau\bigr)^{\top},
+$$
+where $T$ is the matrix $T_n$ built on the letters $L_1,\ldots,L_d$.  The map $\Phi$ is
+\emph{defined} at $(\lambda,s)$ if $v^{(0)},\ldots,v^{(d-1)}$ are nonzero and if the
+divisions by $x^2$ and by $x^{2d}$ above are exact.  In that case $s'$ is again a state.
+
+The \emph{self-referential recurrences} for \eqref{eq:prodJ} are
+\begin{equation}\label{eq:BL}
+BL(-1)=(\ast;\,s_0),\qquad BL(n)=\Phi\bigl(L(n+1),\,\sigma(BL(n-1))\bigr)\quad(n\ge0),
+\end{equation}
+where $s_0=(1,0,0,x^2P)$, $\sigma$ denotes the state component of a block, $L(1)=(-c_1,1)$,
+and, for $m\ge2$, $L(m)$ is the component of index $(m-1)\bmod d$ of
+$BL(\lfloor(m-1)/d\rfloor)$.  For $n\ge1$ the letter $L(n+1)$ lies in a block
+$BL(\lfloor n/d\rfloor)$ with $\lfloor n/d\rfloor<n$, so \eqref{eq:BL} defines
+$BL(0),BL(1),\ldots$ until $\Phi$ is undefined.  This is Theorem~\ref{thm:algo} with
+$\bar J=J$: the state of $BL(n-1)$ is $s_n=(\alpha_n,\tau_n,x^{2d}T_{n-1}^{-1}\theta_{n-1})$
+(with $x^{2d}T_{-1}^{-1}\theta_{-1}:=(0,x^2P)^\top$), $X=X_n$ and $Z=Z_n$ by
+\eqref{eq:Tn}, and the descent is that of Theorem~\ref{thm:algo}.  If $e<d$ then $\alpha_n=1$,
+$\tau_n=0$, and \eqref{eq:BL} is Algorithm~II of \cite{HanMahler}.  By
+Theorem~\ref{thm:crit}, if the recurrences \eqref{eq:BL} never stop, then $J$ is normal and
+$L(m)=(u_m,v_{m-1})$ for all $m\ge1$; if they stop in the block of index $n$, at the first
+vanishing $v^{(j)}$, then $H_{dn+j+1}(J)=0$ and $H_i(J)\neq0$ for $i\le dn+j$.  If they
+never stop over $\FF_p$ for the reduction of $P$, then Corollary~\ref{coro:irr} applies.
+
+For the implementation (program \texttt{t3\_modp\_\allowbreak automaton.sage}) we compared the
+letters produced by \eqref{eq:BL} with the $J$-fraction computed directly from the power
+series, over $\QQ$ for eight pairs $(d,e)$ with $2\le d\le5$ and $e\le7$, and we compared the
+indices of the first vanishing $v_j$ over $\FF_p$ for $2180$ classes with $(d,e,p)$ in
+$\{(2,2,13),(2,2,23),(2,2,31),(2,3,7),(3,3,7)\}$; they agree.
+
+Lemmas~7 and~8 of \cite{HanCongruence} (the symmetry $x\mapsto\zeta x$ and the lifting
+lemma) do not use the hypothesis $\deg P<d$, and hold verbatim.  In particular, for
+$\zeta^{d-1}=1$ the classes $(c_j)$ and $(\zeta^jc_j)$ behave in the same way.  For $d=2$
+this symmetry is trivial, and for $d=3$ it is $c_j\mapsto(-1)^jc_j$.
+
+\subsection{Verification on an automaton with a state}\label{sec:auto}
+We use the conventions of \cite[Section~3]{HanCongruence}; see \cite{Allouche2003S} for
+automatic sequences.  $d$-automata with output read the base-$d$ digits of $n$ from the least
+significant one, $s_q(n)$ is the output after reading $n$ from the state $q$, condition
+\begin{equation}\label{eq:lz}
+o(\delta(q,0))=o(q)\qquad(q\in Q)
+\end{equation}
+gives $s_q(dn+r)=s_{\delta(q,r)}(n)$, a tuple $\tau$ of pairs (state, offset) has the value
+$\tau(t)=(s_{q_j}(t+a_j))_j$, and the operators $T_r$ satisfy
+$\tau(dt+r)=(T_r\tau)(t)$.  Hence $\tau(t)=(T_{r_k}\cdots T_{r_0}\tau)(0)$, and the set
+$\mathcal C(\tau)$ of all tuples $T_{r_k}\cdots T_{r_0}\tau$ is finite.
+
+Now the outputs are \emph{blocks}: the output alphabet is
+$\{(\ast;s_0)\}\cup\bigl((\KK^2)^d\times\mathcal S\bigr)$, where $\mathcal S$ is the set of
+states.  In the programs, a state is stored as the tuple of the coefficient lists of its four
+polynomials, so that blocks can be compared and hashed.  We write $\pi_r(B)$ for the letter
+of index $r$ ($0\le r<d$) and $\sigma(B)$ for the state of a block $B$.  Let
+$s'(0)=(\ast;s_0)$ and $s'(t)=BL(t-1)$ for $t\ge1$.  Then \eqref{eq:BL} says that, for all
+$t\ge0$ and $0\le r<d$,
+\begin{equation}\label{eq:autrec}
+s'(dt+r+1)=\Phi\bigl(\pi_r(s'(t+1)),\,\sigma(s'(dt+r))\bigr),
+\end{equation}
+with the self-referential start $\pi_0(s'(1))=L(1)=(-c_1,1)$.
+
+\begin{Proposition}\label{prop:verif}
+Let $(Q,q_0,\delta,o)$ be a $d$-automaton with output in the set of blocks, satisfying
+\eqref{eq:lz}, and let $s=s_{q_0}$.  Let
+$$
+\tau_0=\bigl((\delta(q_0,0),0),(\delta(q_0,1),0),\ldots,(\delta(q_0,d-1),0),
+(\delta(q_0,0),1);\ (q_0,1)\bigr),
+$$
+so that $\tau_0(t)=\bigl(s(dt),s(dt+1),\ldots,s(dt+d);\ s(t+1)\bigr)$.  Assume that
+\begin{itemize}
+\item[(1)] $s(0)=(\ast;s_0)$ and $\pi_0(s(1))=(-c_1,1)$;
+\item[(2)] for every $\tau\in\mathcal C(\tau_0)$, with $\tau(0)=(S_0,\ldots,S_d;\Lambda)$, and
+every $0\le r<d$, the map $\Phi$ is defined at $(\pi_r(\Lambda),\sigma(S_r))$ and
+$\Phi(\pi_r(\Lambda),\sigma(S_r))=S_{r+1}$.
+\end{itemize}
+Then the recurrences \eqref{eq:BL} never stop, and $BL(m-1)=s(m)$ for all $m\ge1$.  In
+particular, all the $v^{(j)}$ produced by the recurrences are nonzero.
+\end{Proposition}
+
+\begin{proof}
+By the closure property, (2) says that $s$ satisfies \eqref{eq:autrec} for all $t\ge0$ and
+$0\le r<d$.  We prove by induction on $m\ge1$ that $BL(m-1)$ is defined and equals $s(m)$.
+For $m=1$, \eqref{eq:autrec} with $t=r=0$ and (1) give
+$s(1)=\Phi(\pi_0(s(1)),\sigma(s(0)))=\Phi((-c_1,1),s_0)=BL(0)$.  Let $m\ge2$, and write
+$m-1=dt+r$ with $0\le r<d$.  Then $t+1\le m-1$: this is clear if $t=0$, since then
+$r=m-1\ge1$, and if $t\ge1$ then $dt+r\ge2t\ge t+1$.  By the induction hypothesis
+$s(t+1)=BL(t)$ and $s(m-1)=BL(m-2)$, so $\pi_r(s(t+1))=L(dt+r+1)=L(m)$ and
+$\sigma(s(m-1))=\sigma(BL(m-2))$.  Thus \eqref{eq:autrec} reads
+$s(m)=\Phi(L(m),\sigma(BL(m-2)))$, which is the definition \eqref{eq:BL} of $BL(m-1)$.
+Since $\Phi$ is defined at all these arguments, no $v^{(j)}$ vanishes.
+\end{proof}
+
+Compared with \cite[Proposition~9]{HanCongruence}, the tuple $\tau_0$ has $d+2$ entries
+instead of $2d+1$, and the condition on the vanishing of the $v$'s is part of (2).  As in
+\cite{HanCongruence}, the automaton is guessed from the first terms of $s'$ by identifying the
+sequences $n\mapsto s'(d^kn+r)$ through their first terms.  When $s'$ is eventually periodic
+with a period prime to $d$, this guess may require too many terms.  We then use directly the
+automaton of an eventually periodic sequence: if $s'(t+\ell)=s'(t)$ for $t\ge t_0$, the states
+record the value $a$ of the digits read so far while $d^k\le t_0$, and afterwards the pair
+$(d^k\bmod\ell,\,a)$, with $a$ exact if $a<t_0$ and $a\bmod\ell$ otherwise.  This automaton
+satisfies \eqref{eq:lz}, and Proposition~\ref{prop:verif} applies to it without change.  It
+is still a proof, since the periodicity is not assumed but verified through (2).  The same
+closure argument, applied to the pair $((q_0,t_0),(q_0,t_0+\ell))$, proves that a sequence
+given by an automaton satisfies $s(t+\ell)=s(t)$ for $t\ge t_0$.  We use it for the periods
+in Tables~\ref{tab:d3} and~\ref{tab:d5}.
+
+% =======================================================
+\section{The Frobenius case}\label{sec:frob}
+
+\begin{Lemma}\label{lem:frob}
+Let $p$ be a prime, $d=p^k$ $(k\ge1)$, and $P\in\FF_p[x]$ with $P(0)=1$.  Then
+$J=\prod_{t\ge0}P(x^{d^t})$ satisfies $P\,J^{d-1}=1$ in $\FF_p[[x]]$.
+\end{Lemma}
+
+\begin{proof}
+For $f\in\FF_p[[x]]$ we have $f(x^p)=f(x)^p$, since the coefficients of $f$ are fixed by
+the Frobenius.  Hence $J(x^d)=J(x)^d$, and $J=P(x)J(x^d)=PJ^d$.  Since $J(0)=1$, $J$ is
+invertible and $PJ^{d-1}=1$.
+\end{proof}
+
+\begin{Remark}\label{rem:frobold}
+(i) For $d=p=2$, $J=1/P$ is rational, so its Hankel determinants vanish from some order on.
+Thus for $d=2$ no condition modulo $2$ exists, whatever the degree of $P$.  (ii) For
+$d=p=3$, $J^2=1/P$, so $g$ is a quadratic Laurent series over $\FF_3(x)$.  Its complete
+quotients then form a finite set, and its continued fraction is eventually periodic.  This
+agrees with the periods of Table~\ref{tab:d3}, all proved on the automata.
+(iii) Lemma~\ref{lem:frob} also explains the classes modulo $d$ found in \cite{HanCongruence}
+for $e<d$: the conditions of Badziahin and Eggins modulo $3$ for $d=3$, and the $20$ classes
+modulo $5$ for $d=5$.  With the general algorithm, our scan for $d=5$, $e=4$ modulo $5$ finds
+exactly the $16$ classes with $c_4\not\equiv0$ among them (Section~\ref{sec:scans}).  This is
+an independent check of both programs.  All these $20$ classes are squares $Q^2$ modulo $5$,
+so that $J\equiv Q^{-1/2}$, as in Theorem~\ref{thm:d5}\,(a).
+\end{Remark}
+
+\begin{table}[ht]
+\caption{$d=3$, modulo $3$: the classes of Theorem~\ref{thm:d3} (one representative of each
+orbit $\{(c_j),((-1)^jc_j)\}$), the number of states of the automaton, the number of distinct
+letters, and the eventual period $\ell$: $L(m+\ell)=L(m)$ for $m\ge3$ and $s_{n+\ell}=s_n$
+for $n\ge2$.  The automaton marked $\ast$ is a periodic automaton
+(Section~\ref{sec:auto}).}\label{tab:d3}
+\begin{tabular}{c|c|ccc}
+$e$ & $(c_1,\ldots,c_e)\bmod 3$ & states & letters & $\ell$\\\hline
+$3$ & $(0,1,1)$ & $6$ & $4$ & $3$\\
+    & $(1,0,1)$ & $5$ & $3$ & $2$\\
+    & $(1,2,2)$ & $5$ & $4$ & $2$\\\hline
+$4$ & $(0,2,1,1)$ & $29$ & $4$ & $5$\\
+    & $(0,2,1,2)$ & $13$ & $4$ & $4$\\
+    & $(1,2,1,1)$ & $13$ & $4$ & $4$\\
+    & $(1,2,1,2)$ & $29$ & $4$ & $5$\\\hline
+$5$ & $(0,2,0,2,1)$ & $66$ & $4$ & $11$\\
+    & $(1,2,1,1,2)$ & $9$ & $6$ & $6$\\\hline
+$6$ & $(0,1,1,0,0,2)$ & $15$ & $5$ & $9$\\
+    & $(1,0,0,2,0,2)$ & $29$ & $5$ & $12$\\\hline
+$7$ & $(0,2,0,2,1,2,1)$ & $24$ & $5$ & $18$\\
+    & $(0,2,1,2,0,0,1)$ & $66$ & $6$ & $11$\\
+    & $(1,2,1,1,0,0,2)$ & $66$ & $4$ & $11$\\\hline
+$8$ & $(1,0,0,2,2,0,2,2)$ & $305^\ast$ & $4$ & $17$\\
+    & $(1,2,2,2,1,1,1,2)$ & $29$ & $6$ & $12$
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\caption{$d=5$, modulo $5$, $P\equiv Q^2$: the ten cubic polynomials $Q$ of
+Theorem~\ref{thm:d5}\,(a) (one representative of each orbit under $x\mapsto\zeta x$,
+$\zeta^4=1$), the number of states of the automaton and the eventual period $\ell$ of the
+letters and of the states.}\label{tab:d5}
+\begin{tabular}{c|cc||c|cc}
+$Q$ & states & $\ell$ & $Q$ & states & $\ell$\\\hline
+$1-2x^2+x^3$ & $11$ & $3$ & $1-2x-x^2+2x^3$ & $5$ & $2$\\
+$1+x^2-2x^3$ & $8$ & $5$ & $1-2x+2x^2-x^3$ & $5$ & $2$\\
+$1-2x-2x^2-x^3$ & $7$ & $4$ & $1-2x+2x^2+x^3$ & $11$ & $3$\\
+$1-2x-2x^2-2x^3$ & $5$ & $2$ & $1-2x-2x^3$ & $7$ & $4$\\
+$1-2x-x^2-x^3$ & $11$ & $3$ & $1-2x+x^3$ & $5$ & $2$
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorems~\ref{thm:d3} and \ref{thm:d5}]
+For each class, Proposition~\ref{prop:verif} applies over $\FF_3$ or $\FF_5$, so the
+recurrences never stop (program \texttt{t3\_\allowbreak scan.sage}; outputs in
+\texttt{t3\_\allowbreak results.txt}).  The largest automata have $305$ states (a periodic
+automaton, for $1+x-x^4-x^5-x^7-x^8$ modulo $3$), $77$ states for
+Theorem~\ref{thm:d5}\,(b) and $57$ for (c).  Conclude by Corollary~\ref{coro:irr}.  The
+periods are proved on the automata (program \texttt{t3\_scan\_frob.sage}).
+\end{proof}
+
+% =======================================================
+\section{Scans and characteristic $0$}\label{sec:scans}
+
+For every $(d,e)$ and $p$ below, we ran the recurrences over $\FF_p$ for all classes
+$(c_1,\ldots,c_e)$ with $c_e\not\equiv0$.  For each class that survives $1000$ levels we
+tried Proposition~\ref{prop:verif} on a guessed automaton (program \texttt{t3\_scan.sage}).
+Table~\ref{tab:scan} summarizes the results.  A class ``dies late'' if it survives $1000$
+levels but produces a vanishing $v_n$ later; the largest such $n$ is given (program
+\texttt{t3\_scan\_late.sage}).
+
+\begin{table}[ht]
+\caption{Scans: the classes modulo $p$ with $c_e\not\equiv0$ that survive $1000$ levels.
+Every prime in the range was scanned.  ``Proved'' means that Proposition~\ref{prop:verif}
+applies.}\label{tab:scan}
+\small
+\begin{tabular}{c|c|l}
+$(d,e)$ & primes & surviving classes\\\hline
+$(2,2)$ & $p\le199$ & none for $p\le89$;\\
+        &           & $1600$ for $97\le p\le199$, dying late ($n\le3226$)\\
+$(2,3)$ & $p\le29$ & none\\
+$(2,4)$ & $p\le7$ & none\\
+$(2,5)$; $(2,6)$ & $p\le3$; $p=2$ & none\\\hline
+$(3,3)$ & $p\le43$ & $p=3$: $6$, proved;\\
+        &          & $p=43$: $4$, dying late ($n\le2520$)\\
+$(3,4)$ & $p\le13$ & $p=3$: $8$, proved\\
+$(3,5)$ & $p\le5$ & $p=3$: $4$, proved\\
+$(3,6)$, $(3,7)$ & $p\le3$ & $p=3$: $4$ and $6$, proved\\
+$(3,8)$ & $p=3$ & $4$, proved\\\hline
+$(4,4)$ & $p\le17$ & $p=13$: $3$ (orbit of $(1+x^2)^2$),\\
+        &          & dying late ($n=2730$)\\
+$(4,5)$ & $p\le5$ & none\\
+$(4,6)$; $(4,7)$ & $p\le3$; $p=2$ & none\\\hline
+$(5,4)$ & $p=5$ & $16$, proved (classes of \cite{HanCongruence})\\
+$(5,5)$ & $p\le7$ & $p=5$: $8$; $4$ proved, $4$ by \cite{HanM1} (see below)\\
+$(5,6)$ & $p\in\{2,5\}$ & $p=5$: $40$, proved\\\hline
+$(6,6)$, $(6,7)$, $(8,8)$ & $p=2$ & none\\
+$(9,9)$ & $p=3$ & $2$, proved
+\end{tabular}
+\end{table}
+
+So the classes that survive come from the Frobenius case, $d$ a power of $p$; the scans for
+$d=4$ and $d=8$ modulo $2$ give nothing, in accordance with Remark~\ref{rem:frobold}\,(i)
+for $d=2$.  For $p\nmid d$, the classes surviving $1000$ levels all die later.  For
+$(d,e)=(2,2)$ their numbers agree with a model in which each level produces a vanishing $v_n$
+with probability $1/p$: it predicts about $p^2e^{-1000/p}$ survivors, that is $0.3$, $27$ and
+$260$ for $p=97$, $149$ and $199$, where we observe $1$, $39$ and $274$.  In the Frobenius
+case, all surviving classes for $d=5$ are of the form $Q^2$ ($e=4$, $e=6$) or $(1+ax)Q^2$
+($e=5$), and those for $d=9$ are of the form $(1+ax)Q^4$.  The four classes of the orbit of
+$(1,3,2,3,3)$ modulo $5$ ($d=5$, $e=5$; $P\equiv3(x+3)(x^2+4x+2)^2$) survive at least
+$9\cdot10^6$ levels, but we found no automaton from the first $5^9$ blocks, and $s'$ is not
+eventually periodic in these data.  These four classes are the classes $B_2(cx)$ of
+\cite{HanM1}, where their normality modulo $5$ is proved by a transducer
+\cite[Corollary~1.4]{HanM1}.
+
+In each proved case we also asked whether the state $s_{n+1}$ is a function of the letters of
+the block $BL(n)$.  This holds for some classes but not for others (for instance not for
+$P\equiv1+x^2+x^3$ modulo $3$).  The state is always automatic, being a component of $s'$.
+
+\emph{Characteristic $0$.}  By \cite[Lemma~8]{HanCongruence}, a polynomial $P_K$ over a
+number field $K=\QQ(\theta)$ with all $v_n$ units of $\ZZ[\theta][1/2]$ gives, for every odd
+prime $p$ and every ring homomorphism $\varphi:\ZZ[\theta]\to\FF_p$, a class modulo $p$ for
+which the recurrences never stop.  For $(d,e)=(2,2)$ there is no such class with
+$c_2\not\equiv0$ modulo any $p\le199$.  Hence such a $P_K$ could exist only if every such
+$\varphi$ with $p\le199$ maps $c_2$ to $0$, which is impossible for small heights.  The same
+holds for $(2,3)$, $(3,3)$ and $(4,4)$ with the ranges of Table~\ref{tab:scan}.  Families like
+those of \cite{HanCongruence} therefore cannot exist for these $(d,e)$ with small
+coefficients.  We confirmed this directly (program \texttt{t3\_family.sage}, mode
+\texttt{census}) over $\QQ$, $\QQ(i)$, $\QQ(\zeta_3)$, $\QQ(\sqrt{\pm2})$, $\QQ(\sqrt3)$,
+$\QQ(\sqrt5)$ and $\QQ(\sqrt{-7})$, with coefficients $c_j=a+b\theta$, $|a|,|b|\le1$
+($|a|,|b|\le2$ for $(2,2)$): for $(d,e)\in\{(2,2),(2,3),(3,3),(4,4)\}$, no polynomial has at
+most $24$ distinct letters among the first $40$, $40$, $30$, $20$ blocks.  The same search
+finds $1\pm ix$ for $(d,e)=(2,1)$ and the conditions (2) and (7) of Badziahin and Eggins for
+$(3,2)$ \cite[Theorem~14]{HanCongruence}.
+
+If $v_n$ is the first vanishing $v_j$ over $\QQ$, then $H_{n+1}(J)=0$, so that, by
+Theorem~\ref{thm:crit} over $\FF_p$, the recurrences modulo any prime $p$ stop at an index at most $n$.
+So the recurrences modulo two primes near $10^6$ and $10^9$ give lower bounds for $n$ (mode
+\texttt{qbound}).  For $d=2$ and $P=1+c_1x+c_2x^2$, $|c_j|\le4$, $c_2\neq0$, there is no
+vanishing $v_n$ with $n\le20000$ for $58$ of the $72$ polynomials.  The other $14$ produce
+$v_n=0$ with $n\le5$: $1+ax-ax^2$ ($1\le|a|\le4$), $1+x^2$, $1-x^2$, $1+x+x^2$, $(1+x)^2$,
+$1-x+2x^2$ and $1+2x+2x^2$.  The heights of the $v_n$ grow fast: $\log_{10}$ of the height of
+$v_{120}$ is between $180$ and $970$, except for $1+c_2x^2$ and $(1-x)^2$ (between $35$ and
+$75$).  So none of these $J$-fractions seems to have finitely many distinct letters, as the
+families of \cite{HanCongruence} have.  For $d=3$, $e=3$, $|c_j|\le2$, $78$ of the $100$
+polynomials have no vanishing $v_n$ with $n\le20000$.  Among them are the $32$ polynomials that
+are congruent modulo $3$ to one of the six classes of Theorem~\ref{thm:d3} with $e=3$, for
+instance $1+x^2\pm x^3$, $1\pm(x+x^3)$ and $1\pm x-x^2\mp x^3$; Theorem~\ref{thm:d3} proves that
+they are normal.
+
+% =======================================================
+\section{Questions}\label{sec:questions}
+
+\begin{Question}\label{q:conv}
+For $e\ge d$, is $g$ badly approximable only if $J$ is normal?  In other words, does
+\cite[Proposition~4.3]{Badziahin2019Mahler} extend to all degrees?
+\end{Question}
+
+\begin{Question}\label{q:d2}
+Let $d=2$ and $\deg P\ge2$.  Is there a prime $p$ and a class modulo $p$ for which the
+recurrences never stop?  Is $\prod_{t\ge0}(1+x^{2^t}+2x^{2^{t+1}})$ normal over $\QQ$?  In
+the scans, the surviving classes seem to die after $O(p)$ levels, and
+\cite[Conjecture~2]{HanM7} predicts that the answer to the first question is no: every odd
+prime $p$ such that $P$ has degree at least $2$ modulo $p$ should divide some $H_n(J)$.  Then
+normality over $\QQ$ cannot be proved by reduction modulo a prime.  For $\deg P=1$ the
+answer is known: Badziahin proved normality over $\QQ$ by other means
+\cite[Theorem~1.6]{Badziahin2019Mahler}.
+\end{Question}
+
+\begin{Question}
+For $d=3$, which $P\in\FF_3[x]$ make $P^{-1/2}$ normal?  The numbers of classes for
+$e=1,\ldots,8$ are $2,4,6,8,4,4,6,4$.  More generally, for $d=p$, are the surviving classes
+always such that $J$, which satisfies $PJ^{p-1}=1$, generates an extension of small degree
+of $\FF_p(x)$ (as $P=Q^2$ or $(1+ax)Q^2$ for $p=5$)?
+\end{Question}
+
+
+\section*{Use of AI}
+The questions studied in this paper were raised by the author. The AI assistant Claude (Anthropic) was used
+extensively, under the author's direction: to explore proof strategies, to find and to write first versions of the
+results and of their proofs, to write the programs, and to edit the text.
+
+% =======================================================
+\begin{thebibliography}{9}
+
+\bibitem{Allouche2003S}
+J.-P.~Allouche and J.~Shallit,
+\emph{Automatic Sequences: Theory, Applications, Generalizations},
+Cambridge University Press, Cambridge, 2003.
+
+\bibitem{Badziahin2019Mahler}
+D.~Badziahin,
+\emph{Continued fractions of certain Mahler functions},
+Acta Arith.\ \textbf{188} (2019), no.~1, 53--81.
+
+\bibitem{Badziahin2022Eggins}
+D.~Badziahin and C.~Eggins,
+\emph{Badly approximable infinite products of quadratic polynomials},
+preprint (2022), arXiv:2211.05915.
+
+\bibitem{Bugeaud2015BHWW}
+Y.~Bugeaud, G.-N.~Han, Z.-Y.~Wen and J.-Y.~Yao,
+\emph{Hankel determinants, Pad\'e approximations, and irrationality exponents},
+Int.\ Math.\ Res.\ Not.\ IMRN (2016), no.~5, 1467--1496.
+
+\bibitem{HanCongruence}
+G.-N.~Han,
+\emph{Badly approximable Mahler products: congruence conditions proved by automata},
+preprint (2026), \url{https://github.com/GuoniuHan/m9congr}.
+
+\bibitem{HanMahler}
+G.-N.~Han,
+\emph{Explicit algorithms for the Jacobi continued fraction of a Mahler transform},
+preprint (2026), \url{https://github.com/GuoniuHan/m8algo}.
+
+\bibitem{HanM1}
+G.-N.~Han,
+\emph{Quartic power series over $\FF_5$ and a conjecture of Lasjaunias and Yao},
+preprint (2026), \url{https://github.com/GuoniuHan/m1lasjaunias}.
+
+\bibitem{HanM7}
+G.-N.~Han,
+\emph{Does every prime divide a Hankel determinant of a Mahler product?},
+preprint (2026), \url{https://github.com/GuoniuHan/m7prime}.
+
+\bibitem{github}
+G.-N.~Han,
+\emph{Programs for the present paper},
+\url{https://github.com/GuoniuHan/m10hdeg}, 2026.
+
+\end{thebibliography}
+
+\end{document}

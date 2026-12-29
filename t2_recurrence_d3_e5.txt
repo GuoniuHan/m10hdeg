@@ -1,0 +1,40 @@
+d= 3 ; e= 5 ; r= 3   (block n=k+1 of the general Algorithm II; see t2_gen_recurrence.sage)
+# inputs: u3k1..u3k3, v3k0..v3k2, baruk2, barvk1, alk0_*, tauk0_*, alk1_*, tauk1_*
+# initial block (k=-1): skip to "# descent", X = 1 + baruk2 x^3, Zr<i> = barvk1*c<i> (c0=1)
+X1 = alk1_1
+X2 = (v3k0*v3k1*v3k2*alk1_2 + v3k0*barvk1 + barvk1*tauk0_0)/(v3k0*v3k1*v3k2)
+X3 = (v3k0*v3k1*v3k2*baruk2 + v3k0*v3k1*v3k2*alk1_3 + u3k2*v3k0*barvk1 + v3k0*barvk1*alk0_1 + u3k1*barvk1*tauk0_0 + u3k2*barvk1*tauk0_0 + barvk1*tauk0_1)/(v3k0*v3k1*v3k2)
+X4 = (v3k0*v3k1*v3k2*baruk2*alk1_1 + u3k2*v3k0*barvk1*alk0_1 + u3k1*u3k2*barvk1*tauk0_0 + v3k0*barvk1*alk0_2 - v3k1*barvk1*tauk0_0 + u3k1*barvk1*tauk0_1 + u3k2*barvk1*tauk0_1 + barvk1*tauk0_2)/(v3k0*v3k1*v3k2)
+X5 = (v3k0*v3k1*v3k2*baruk2*alk1_2 + u3k2*v3k0*barvk1*alk0_2 + u3k1*u3k2*barvk1*tauk0_1 + v3k0*barvk1*alk0_3 - v3k1*barvk1*tauk0_1 + u3k1*barvk1*tauk0_2 + u3k2*barvk1*tauk0_2)/(v3k0*v3k1*v3k2)
+X6 = (v3k0*v3k1*v3k2*baruk2*alk1_3 + u3k2*v3k0*barvk1*alk0_3 + u3k1*u3k2*barvk1*tauk0_2 - v3k1*barvk1*tauk0_2)/(v3k0*v3k1*v3k2)
+Zr0 = (-v3k0*v3k1*v3k2*tauk1_0 + v3k0*barvk1 + barvk1*tauk0_0)/(v3k0*v3k1*v3k2)
+Zr1 = (-v3k0*v3k1*v3k2*tauk1_1 + u3k2*v3k0*barvk1 + u3k3*v3k0*barvk1 + v3k0*barvk1*alk0_1 + u3k1*barvk1*tauk0_0 + u3k2*barvk1*tauk0_0 + u3k3*barvk1*tauk0_0 + barvk1*tauk0_1)/(v3k0*v3k1*v3k2)
+Zr2 = (u3k2*u3k3*v3k0*barvk1 + u3k2*v3k0*barvk1*alk0_1 + u3k3*v3k0*barvk1*alk0_1 + u3k1*u3k2*barvk1*tauk0_0 + u3k1*u3k3*barvk1*tauk0_0 + u3k2*u3k3*barvk1*tauk0_0 - v3k0*v3k1*v3k2*tauk1_2 - v3k0*v3k2*barvk1 + v3k0*barvk1*alk0_2 - v3k1*barvk1*tauk0_0 - v3k2*barvk1*tauk0_0 + u3k1*barvk1*tauk0_1 + u3k2*barvk1*tauk0_1 + u3k3*barvk1*tauk0_1 + barvk1*tauk0_2)/(v3k0*v3k1*v3k2)
+Zr3 = (u3k2*u3k3*v3k0*barvk1*alk0_1 + u3k1*u3k2*u3k3*barvk1*tauk0_0 - v3k0*v3k1*v3k2*baruk2*tauk1_0 - v3k0*v3k2*barvk1*alk0_1 + u3k2*v3k0*barvk1*alk0_2 + u3k3*v3k0*barvk1*alk0_2 - u3k3*v3k1*barvk1*tauk0_0 - u3k1*v3k2*barvk1*tauk0_0 + u3k1*u3k2*barvk1*tauk0_1 + u3k1*u3k3*barvk1*tauk0_1 + u3k2*u3k3*barvk1*tauk0_1 + v3k0*barvk1*alk0_3 - v3k1*barvk1*tauk0_1 - v3k2*barvk1*tauk0_1 + u3k1*barvk1*tauk0_2 + u3k2*barvk1*tauk0_2 + u3k3*barvk1*tauk0_2)/(v3k0*v3k1*v3k2)
+Zr4 = (u3k2*u3k3*v3k0*barvk1*alk0_2 + u3k1*u3k2*u3k3*barvk1*tauk0_1 - v3k0*v3k1*v3k2*baruk2*tauk1_1 - v3k0*v3k2*barvk1*alk0_2 + u3k2*v3k0*barvk1*alk0_3 + u3k3*v3k0*barvk1*alk0_3 - u3k3*v3k1*barvk1*tauk0_1 - u3k1*v3k2*barvk1*tauk0_1 + u3k1*u3k2*barvk1*tauk0_2 + u3k1*u3k3*barvk1*tauk0_2 + u3k2*u3k3*barvk1*tauk0_2 - v3k1*barvk1*tauk0_2 - v3k2*barvk1*tauk0_2)/(v3k0*v3k1*v3k2)
+Zr5 = (u3k2*u3k3*v3k0*barvk1*alk0_3 + u3k1*u3k2*u3k3*barvk1*tauk0_2 - v3k0*v3k1*v3k2*baruk2*tauk1_2 - v3k0*v3k2*barvk1*alk0_3 - u3k3*v3k1*barvk1*tauk0_2 - u3k1*v3k2*barvk1*tauk0_2)/(v3k0*v3k1*v3k2)
+# descent
+v3k3 = Zr0
+W1_1 = Zr1/v3k3
+W1_2 = Zr2/v3k3
+W1_3 = Zr3/v3k3
+W1_4 = Zr4/v3k3
+W1_5 = Zr5/v3k3
+u3k4 = X1 - W1_1
+v3k4 = W1_1*u3k4 - X2 + W1_2
+W2_1 = (W1_2*u3k4 - X3 + W1_3)/v3k4
+W2_2 = (W1_3*u3k4 - X4 + W1_4)/v3k4
+W2_3 = (W1_4*u3k4 - X5 + W1_5)/v3k4
+W2_4 = (W1_5*u3k4 - X6)/v3k4
+u3k5 = W1_1 - W2_1
+v3k5 = W2_1*u3k5 - W1_2 + W2_2
+W3_1 = (W2_2*u3k5 - W1_3 + W2_3)/v3k5
+W3_2 = (W2_3*u3k5 - W1_4 + W2_4)/v3k5
+W3_3 = (W2_4*u3k5 - W1_5)/v3k5
+u3k6 = W2_1 - W3_1
+alk2_1 = W3_1
+alk2_2 = W3_2
+alk2_3 = W3_3
+tauk2_0 = -W3_1*u3k6 + W2_2 - W3_2
+tauk2_1 = -W3_2*u3k6 + W2_3 - W3_3
+tauk2_2 = -W3_3*u3k6 + W2_4
